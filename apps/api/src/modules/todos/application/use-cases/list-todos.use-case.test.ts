@@ -1,38 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import type { Todo } from "../../domain/todo";
-import type { TodoRepository } from "../ports/todo-repository.port";
-import { CreateTodoUseCase } from "./create-todo.use-case";
+import { Todo } from "../../domain/todo";
+import { InMemoryTodoRepository } from "../../infrastructure/persistence/in-memory-todo.repository";
 import { ListTodosUseCase } from "./list-todos.use-case";
 
 describe("ListTodosUseCase", () => {
-	it("returns persisted todo snapshots", async () => {
-		const { faker } = await import("@faker-js/faker");
-		const todoRepository = createTodoRepository();
-		const createTodoUseCase = new CreateTodoUseCase(todoRepository);
+	it("returns the most recent todos first, one page at a time", async () => {
+		const todoRepository = new InMemoryTodoRepository();
 		const listTodosUseCase = new ListTodosUseCase(todoRepository);
-		const todoTitle = faker.lorem.words({ min: 2, max: 5 });
 
-		await createTodoUseCase.execute({
-			title: todoTitle,
+		for (const [index, title] of ["first", "second", "third"].entries()) {
+			await todoRepository.save({
+				todo: Todo.restore({
+					id: `00000000-0000-4000-8000-00000000000${index}`,
+					title,
+					completed: false,
+					createdAt: new Date(Date.UTC(2026, 0, index + 1)),
+					updatedAt: null,
+				}),
+			});
+		}
+
+		const firstPage = await listTodosUseCase.execute({
+			page: { limit: 2, offset: 0 },
+		});
+		const secondPage = await listTodosUseCase.execute({
+			page: { limit: 2, offset: 2 },
 		});
 
-		const todos = await listTodosUseCase.execute();
-
-		expect(todos).toHaveLength(1);
-		expect(todos[0]?.title).toBe(todoTitle);
+		expect(firstPage.map((todo) => todo.title)).toEqual(["third", "second"]);
+		expect(secondPage.map((todo) => todo.title)).toEqual(["first"]);
 	});
 });
-
-function createTodoRepository(): TodoRepository {
-	const savedTodos: Todo[] = [];
-
-	return {
-		async save({ todo }) {
-			savedTodos.push(todo);
-		},
-		async findAll() {
-			return savedTodos;
-		},
-	};
-}

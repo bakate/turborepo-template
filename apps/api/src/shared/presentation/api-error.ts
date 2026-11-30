@@ -4,6 +4,9 @@ export type ApiErrorCode =
 	| "INVALID_TODO_TITLE"
 	| "NOT_FOUND"
 	| "RATE_LIMIT_EXCEEDED"
+	| "SERVICE_UNAVAILABLE"
+	| "TODO_ALREADY_COMPLETED"
+	| "TODO_NOT_FOUND"
 	| "VALIDATION_FAILED";
 
 export type ApiErrorDetail = {

@@ -1,9 +1,9 @@
-import { Injectable } from "@nestjs/common";
-
-import type { TodoRepository } from "../../application/ports/todo-repository.port";
+import type {
+	TodoPage,
+	TodoRepository,
+} from "../../application/ports/todo-repository.port";
 import type { Todo } from "../../domain/todo";
 
-@Injectable()
 export class InMemoryTodoRepository implements TodoRepository {
 	private readonly todos = new Map<string, Todo>();
 
@@ -11,7 +11,19 @@ export class InMemoryTodoRepository implements TodoRepository {
 		this.todos.set(todo.id, todo);
 	}
 
-	async findAll(): Promise<readonly Todo[]> {
-		return [...this.todos.values()];
+	async findById({ id }: { readonly id: string }): Promise<Todo | null> {
+		return this.todos.get(id) ?? null;
+	}
+
+	async findAll({
+		page,
+	}: {
+		readonly page: TodoPage;
+	}): Promise<readonly Todo[]> {
+		return [...this.todos.values()]
+			.sort(
+				(left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+			)
+			.slice(page.offset, page.offset + page.limit);
 	}
 }

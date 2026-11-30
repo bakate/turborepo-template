@@ -4,6 +4,20 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type HealthControllerLiveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/health/live';
+};
+
+export type HealthControllerLiveResponses = {
+    /**
+     * The API process is up.
+     */
+    200: unknown;
+};
+
 export type HealthControllerCheckData = {
     body?: never;
     path?: never;
@@ -11,12 +25,20 @@ export type HealthControllerCheckData = {
     url: '/api/health';
 };
 
+export type HealthControllerCheckErrors = {
+    /**
+     * The database is down.
+     */
+    503: unknown;
+};
+
 export type HealthControllerCheckResponses = {
     /**
-     * The API is running.
+     * Ready.
      */
     200: {
         status: 'ok';
+        database: 'up' | 'disabled';
     };
 };
 
@@ -25,9 +47,30 @@ export type HealthControllerCheckResponse = HealthControllerCheckResponses[keyof
 export type TodosControllerListData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        offset?: number;
+        limit?: number;
+    };
     url: '/api/todos';
 };
+
+export type TodosControllerListErrors = {
+    /**
+     * The pagination parameters are invalid.
+     */
+    400: {
+        error: {
+            code: string;
+            message: string;
+            details?: Array<{
+                path?: Array<string>;
+                message: string;
+            }>;
+        };
+    };
+};
+
+export type TodosControllerListError = TodosControllerListErrors[keyof TodosControllerListErrors];
 
 export type TodosControllerListResponses = {
     /**
@@ -89,3 +132,60 @@ export type TodosControllerCreateResponses = {
 };
 
 export type TodosControllerCreateResponse = TodosControllerCreateResponses[keyof TodosControllerCreateResponses];
+
+export type TodosControllerCompleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/todos/{id}/complete';
+};
+
+export type TodosControllerCompleteErrors = {
+    /**
+     * No todo has this id.
+     */
+    404: {
+        error: {
+            code: string;
+            message: string;
+            details?: Array<{
+                path?: Array<string>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * The todo is already completed.
+     */
+    409: {
+        error: {
+            code: string;
+            message: string;
+            details?: Array<{
+                path?: Array<string>;
+                message: string;
+            }>;
+        };
+    };
+};
+
+export type TodosControllerCompleteError = TodosControllerCompleteErrors[keyof TodosControllerCompleteErrors];
+
+export type TodosControllerCompleteResponses = {
+    /**
+     * Todo completed.
+     */
+    200: {
+        todo: {
+            id: string;
+            title: string;
+            completed: boolean;
+            createdAt: string;
+            updatedAt: string | null;
+        };
+    };
+};
+
+export type TodosControllerCompleteResponse = TodosControllerCompleteResponses[keyof TodosControllerCompleteResponses];

@@ -8,9 +8,11 @@ export type TodoResponseDto = {
 	readonly updatedAt: string | null;
 };
 
-export type CreateTodoResponseDto = {
+export type TodoEnvelopeResponseDto = {
 	readonly todo: TodoResponseDto;
 };
+
+export type CreateTodoResponseDto = TodoEnvelopeResponseDto;
 
 export type ListTodosResponseDto = {
 	readonly todos: readonly TodoResponseDto[];

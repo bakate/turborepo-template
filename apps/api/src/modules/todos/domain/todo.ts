@@ -1,11 +1,11 @@
 import { failure, type Result, success } from "../../../shared/result";
 
 export type TodoError = {
-	readonly code: "INVALID_TODO_TITLE";
+	readonly code: "INVALID_TODO_TITLE" | "TODO_ALREADY_COMPLETED";
 	readonly message: string;
 };
 
-type TodoProperties = {
+export type TodoProperties = {
 	readonly id: string;
 	readonly title: string;
 	readonly completed: boolean;
@@ -41,6 +41,33 @@ export class Todo {
 				completed: false,
 				createdAt: now,
 				updatedAt: null,
+			}),
+		});
+	}
+
+	/**
+	 * Rebuilds an entity that was already validated when it was created, for
+	 * example when a repository reads it back from the database.
+	 */
+	static restore(properties: TodoProperties): Todo {
+		return new Todo({ ...properties });
+	}
+
+	complete({ now }: { readonly now: Date }): Result<Todo, TodoError> {
+		if (this.properties.completed) {
+			return failure({
+				error: {
+					code: "TODO_ALREADY_COMPLETED",
+					message: "Todo is already completed.",
+				},
+			});
+		}
+
+		return success({
+			value: new Todo({
+				...this.properties,
+				completed: true,
+				updatedAt: now,
 			}),
 		});
 	}
