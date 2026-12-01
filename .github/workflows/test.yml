@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - staging
+  pull_request:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,6 +14,22 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://app:app@localhost:5432/app_test
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,10 +53,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run tests
+      - name: Lint and format (Biome)
+        run: pnpm turbo run check
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+
+      - name: Unit tests
         run: pnpm turbo run test
         env:
           CI: true
+
+      - name: Apply database migrations
+        run: pnpm --filter api db:migrate
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+      - name: E2E tests against PostgreSQL
+        run: pnpm turbo run test:e2e
+        env:
+          CI: true
+
+      - name: Build
+        run: pnpm turbo run build
 
       - name: Check generated API contract
         run: pnpm check:api-contract

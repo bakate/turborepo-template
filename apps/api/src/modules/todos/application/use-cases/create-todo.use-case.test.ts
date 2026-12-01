@@ -55,6 +55,9 @@ function createTodoRepository(): TodoRepository & {
 		async save({ todo }) {
 			savedTodos.push(todo);
 		},
+		async findById({ id }) {
+			return savedTodos.find((todo) => todo.id === id) ?? null;
+		},
 		async findAll() {
 			return savedTodos;
 		},

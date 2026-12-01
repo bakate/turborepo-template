@@ -4,6 +4,7 @@ import {
 	type ExceptionFilter,
 	HttpException,
 	HttpStatus,
+	Logger,
 } from "@nestjs/common";
 
 import {
@@ -14,10 +15,21 @@ import {
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+	private readonly logger = new Logger(HttpExceptionFilter.name);
+
 	catch(exception: unknown, host: ArgumentsHost): void {
 		const response = host.switchToHttp().getResponse<HttpResponse>();
 		const statusCode = getStatusCode({ exception });
 		const errorBody = getErrorBody({ exception, statusCode });
+
+		// 5xx are bugs or outages: keep the stack trace in the logs, never in
+		// the response body.
+		if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+			this.logger.error(
+				exception instanceof Error ? exception.message : String(exception),
+				exception instanceof Error ? exception.stack : undefined,
+			);
+		}
 
 		response.status(statusCode).json(errorBody);
 	}
@@ -68,6 +80,13 @@ function getErrorBody({
 		return createApiErrorBody({
 			code: "NOT_FOUND",
 			message: "Resource not found.",
+		});
+	}
+
+	if (statusCode === HttpStatus.SERVICE_UNAVAILABLE) {
+		return createApiErrorBody({
+			code: "SERVICE_UNAVAILABLE",
+			message: "Service unavailable.",
 		});
 	}
 

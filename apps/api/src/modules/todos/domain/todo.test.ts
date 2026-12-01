@@ -43,4 +43,46 @@ describe("Todo", () => {
 			},
 		});
 	});
+
+	it("completes an open todo without mutating the original", () => {
+		const createdAt = new Date("2026-01-01T10:00:00.000Z");
+		const completedAt = new Date("2026-01-02T10:00:00.000Z");
+		const todo = Todo.restore({
+			id: "6f0dfd9f-6b6e-4918-9312-8c0f7f54631d",
+			title: "Write tests",
+			completed: false,
+			createdAt,
+			updatedAt: null,
+		});
+
+		const result = todo.complete({ now: completedAt });
+
+		expect(result.success).toBe(true);
+
+		if (!result.success) {
+			return;
+		}
+
+		expect(result.value.completed).toBe(true);
+		expect(result.value.updatedAt).toEqual(completedAt);
+		expect(todo.completed).toBe(false);
+	});
+
+	it("refuses to complete a todo twice", () => {
+		const todo = Todo.restore({
+			id: "6f0dfd9f-6b6e-4918-9312-8c0f7f54631d",
+			title: "Write tests",
+			completed: true,
+			createdAt: new Date("2026-01-01T10:00:00.000Z"),
+			updatedAt: new Date("2026-01-02T10:00:00.000Z"),
+		});
+
+		expect(todo.complete({ now: new Date() })).toEqual({
+			success: false,
+			error: {
+				code: "TODO_ALREADY_COMPLETED",
+				message: "Todo is already completed.",
+			},
+		});
+	});
 });

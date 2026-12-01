@@ -1,8 +1,9 @@
 # Turborepo Template
 
-A modern full-stack Turborepo template with a Nest.js API, a React/Vite frontend,
-feature-local client models and XState application machines, Mantine UI exports,
-and a strict TypeScript/Biome toolchain.
+A modern full-stack Turborepo template with a production-ready Nest.js API
+(PostgreSQL, migrations, structured logs, health checks, e2e tests), a
+React/Vite frontend with feature-local client models and XState application
+machines, and a strict TypeScript/Biome toolchain.
 
 Maintained by [Bakate](https://github.com/bakate/turborepo-template).
 
@@ -10,7 +11,9 @@ Maintained by [Bakate](https://github.com/bakate/turborepo-template).
 
 - **Monorepo**: Turborepo + pnpm workspaces
 - **Backend**: Nest.js, DDD, hexagonal architecture, Zod validation, Scalar docs
-- **Frontend**: React, Vite, Mantine through a workspace UI package
+- **Database**: PostgreSQL, Drizzle ORM, SQL migrations (drizzle-kit)
+- **Observability**: pino structured logs, request id propagation, health checks
+- **Frontend**: React, Vite, Mantine
 - **Application state**: XState machines colocated with frontend features
 - **Client models**: Feature-local TypeScript models with Zod validation
 - **Quality**: Biome, Vitest, strict TypeScript, Husky, Commitlint, lint-staged
@@ -19,13 +22,31 @@ Maintained by [Bakate](https://github.com/bakate/turborepo-template).
 
 - Node.js `>=22.14`
 - pnpm `>=11`
+- Docker (optional: only for the PostgreSQL database)
 
 ## Quick Start
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev          # in-memory repositories, no Docker needed
 ```
+
+With PostgreSQL:
+
+```sh
+cp apps/api/.env.example apps/api/.env   # secrets only
+pnpm db:up        # PostgreSQL 18 in Docker (creates app and app_test databases)
+pnpm db:migrate   # apply SQL migrations
+PERSISTENCE=postgres pnpm dev
+```
+
+`PERSISTENCE` picks the repository adapter explicitly: `memory` (default in
+development and test) or `postgres`. Production refuses to start unless it is
+`postgres` with a `DATABASE_URL`.
+
+Upgrading from the PostgreSQL 17 volume? Its data directory is not compatible
+with PostgreSQL 18: run `docker compose down -v` (local data is lost), then
+`pnpm db:up` and `pnpm db:migrate` again.
 
 Default local URLs:
 
@@ -40,7 +61,11 @@ Default local URLs:
 | :-- | :-- |
 | `pnpm dev` | Start development tasks through Turborepo |
 | `pnpm build` | Build/typecheck all buildable apps and packages |
-| `pnpm test` | Run tests across the monorepo |
+| `pnpm test` | Run unit tests across the monorepo |
+| `pnpm test:e2e` | Boot the API and test it over HTTP (in-memory, or PostgreSQL when `TEST_DATABASE_URL` is set) |
+| `pnpm db:up` / `pnpm db:down` | Start / stop PostgreSQL (docker-compose) |
+| `pnpm db:generate` | Generate a SQL migration from the Drizzle schema |
+| `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 | `pnpm test:coverage` | Run tests with coverage where configured |
 | `pnpm check` | Run Biome checks and write safe fixes |
 | `pnpm generate:api` | Generate OpenAPI JSON and frontend API types |
@@ -53,7 +78,9 @@ Recommended validation before committing:
 
 ```sh
 pnpm check
+pnpm typecheck
 pnpm test
+pnpm test:e2e
 pnpm build
 ```
 
@@ -64,14 +91,12 @@ apps/
   api/        Nest.js HTTP API
   web/        React + Vite frontend
 
-packages/
-  ui/           Mantine facade with explicit package exports
-
 tooling/
-  biome-config/  Shared Biome configuration
-  typescript/    Shared TypeScript configurations
+  biome-config/    Shared Biome configuration
+  typescript/      Shared TypeScript configurations
   openapi-codegen/ Isolated OpenAPI type-generation tooling
-  vitest-config/ Shared Vitest configuration helpers
+
+docker-compose.yml PostgreSQL for local development and e2e tests
 ```
 
 ## Backend Architecture
@@ -85,6 +110,22 @@ apps/api/src/modules/todos/
   application/     Use cases and ports
   infrastructure/  Technical adapters, repositories, providers
   presentation/    HTTP controllers, request DTOs, OpenAPI schemas
+
+apps/api/src/shared/
+  infrastructure/database/  pg pool, Drizzle client, schema index, migrator
+  infrastructure/logging/   pino logger and request id
+  presentation/             error shape, exception filter, Zod pipe, docs
+```
+
+Request flow:
+
+```txt
+HTTP -> Zod pipe -> Controller -> Use case -> Domain entity
+                                     |
+                              TodoRepository (port)
+                                /              \
+              DrizzleTodoRepository      InMemoryTodoRepository
+                 (PostgreSQL)          (PERSISTENCE=memory, unit tests)
 ```
 
 Rules:
@@ -100,10 +141,58 @@ The API currently includes:
 
 - Helmet security headers
 - Rate limiting with `@nestjs/throttler`
-- Zod request validation
-- Stable error response body
-- Environment validation at startup
+- Zod request validation (body, query and path params)
+- Stable error response body; business errors mapped to 400/404/409 in one
+  place per controller; unexpected 5xx logged with their stack trace, never
+  leaked to the client
+- Environment validation at startup (fails fast). Secrets come from the
+  environment only; settings have defaults in code. Production requires
+  `PERSISTENCE=postgres` and a `DATABASE_URL`
+- PostgreSQL through Drizzle, versioned SQL migrations, connection pool closed
+  on shutdown (`SIGTERM`)
+- Structured JSON logs (pino, pretty in development) with an `X-Request-Id`
+  read from the caller or generated, returned in the response and attached to
+  every log line
+- `GET /api/health/live` (liveness) and `GET /api/health` (readiness, checks the
+  database, `503` when it is down)
+- Pagination (`limit`, `offset`) backed by an index on `created_at`
 - Scalar API documentation
+
+Example endpoints:
+
+| Method | Path | Result |
+| :-- | :-- | :-- |
+| `POST` | `/api/todos` | `201`, or `400 VALIDATION_FAILED` |
+| `GET` | `/api/todos?limit=20&offset=0` | `200`, most recent first |
+| `PATCH` | `/api/todos/:id/complete` | `200`, `404 TODO_NOT_FOUND`, `409 TODO_ALREADY_COMPLETED` |
+| `GET` | `/api/health` | `200 {"status":"ok","database":"up"}` or `503` |
+
+### Adding a feature module
+
+1. `domain/`: entity with factory (`create`), rehydration (`restore`) and
+   behaviour methods returning a `Result` instead of throwing.
+2. `application/`: a port (`XRepository` type + injection token) and one class
+   per use case, plain TypeScript.
+3. `infrastructure/`: a Drizzle table (`x.table.ts`, exported from
+   `shared/infrastructure/database/schema.ts`), a Drizzle repository and an
+   in-memory one.
+4. `presentation/`: Zod schemas, controller, error-to-HTTP mapping, OpenAPI.
+5. `pnpm db:generate --name add_x && pnpm db:migrate`, then
+   `pnpm generate:api`.
+6. Unit tests on domain and use cases (in-memory repository), e2e tests in
+   `apps/api/test`.
+
+## Database
+
+- Schema in TypeScript (`*.table.ts`), migrations in SQL in `apps/api/drizzle`
+  (reviewed and committed like code).
+- `pnpm db:generate --name <change>` diffs the schema and writes a migration;
+  `pnpm db:migrate` applies it. In production, run
+  `pnpm --filter api db:migrate:prod` (compiled, no dev dependency) as a
+  release step before starting the new version.
+- Repositories map rows to domain entities (`Todo.restore`): Drizzle types
+  never leave the infrastructure layer.
+- `save` is an upsert (`INSERT ... ON CONFLICT (id) DO UPDATE`).
 
 Error response shape:
 
@@ -117,11 +206,24 @@ Error response shape:
 }
 ```
 
-Environment variables:
+Secrets, read from the environment only (`apps/api/.env` locally, the
+platform's secret store in production), with no default:
+
+| Variable | Description |
+| :-- | :-- |
+| `DATABASE_URL` | PostgreSQL URL, required when `PERSISTENCE=postgres` |
+| `TEST_DATABASE_URL` | Database used by `pnpm test:e2e` (tables are truncated) |
+
+Settings, with defaults in `apps/api/src/config/app.config.ts`; set one only
+when a deployment needs another value:
 
 | Variable | Default | Description |
 | :-- | :-- | :-- |
+| `NODE_ENV` | `development` | `development`, `test` or `production` |
 | `PORT` | `3000` | API HTTP port |
+| `LOG_LEVEL` | `info` | pino level (`debug`, `info`, `warn`, `silent`...) |
+| `PERSISTENCE` | `memory` | `memory` or `postgres` (required in production) |
+| `DATABASE_POOL_MAX` | `10` | Max connections in the pg pool |
 | `CORS_ORIGIN` | unset | Allowed CORS origin |
 | `API_RATE_LIMIT_TTL_MS` | `60000` | Rate-limit window in milliseconds |
 | `API_RATE_LIMIT_LIMIT` | `100` | Max requests per rate-limit window |
@@ -211,25 +313,6 @@ Example:
 This keeps workflows reusable if the UI changes from React to another frontend
 framework.
 
-## UI Package
-
-`packages/ui` is a Mantine facade. It does not define custom design-system
-components. It re-exports Mantine APIs through explicit entrypoints.
-
-Example imports:
-
-```ts
-import { Button, Stack, TextInput } from "@workspace/ui/core";
-import "@workspace/ui/styles.css";
-```
-
-Rules:
-
-- Prefer Mantine primitives directly through `@workspace/ui/*` exports.
-- Do not create custom CSS-heavy UI abstractions in the template.
-- Add new Mantine package entrypoints through `package.json#exports` instead of
-  a barrel file.
-
 ## Testing
 
 Use Vitest for unit tests. Use `@faker-js/faker` for generated test data, but keep
@@ -245,6 +328,16 @@ expect(result.value.title).toBe(todoTitle);
 
 When a client-model type is branded, build fixtures through its parser instead
 of casting or manually shaping objects.
+
+API test pyramid:
+
+- **Unit** (`src/**/*.test.ts`): domain entities and use cases, with the real
+  `InMemoryTodoRepository` instead of mocks.
+- **E2E** (`apps/api/test/*.e2e.test.ts`): the full Nest app (same pipeline as
+  `main.ts`, through `configureApp`) called over HTTP with supertest. They run
+  in memory by default, and against PostgreSQL when `TEST_DATABASE_URL` is set
+  (CI does this with a Postgres service container). They never read
+  `DATABASE_URL`, so they cannot wipe your development data.
 
 ## Code Style
 
@@ -275,8 +368,9 @@ feat: add todo creation machine
 fix: handle invalid todo gateway response
 ```
 
-GitHub Actions are configured to install dependencies and run repository quality
-checks.
+GitHub Actions run on every pull request and on `main`/`staging`: Biome,
+typecheck, unit tests, migrations and e2e tests against a PostgreSQL service,
+build, and the API contract check.
 
 ## Remote Caching
 
