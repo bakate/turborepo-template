@@ -29,8 +29,24 @@ export type HealthControllerCheckErrors = {
     /**
      * The database is down.
      */
-    503: unknown;
+    503: {
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'server/unavailable';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 503;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
+    };
 };
+
+export type HealthControllerCheckError = HealthControllerCheckErrors[keyof HealthControllerCheckErrors];
 
 export type HealthControllerCheckResponses = {
     /**
@@ -59,14 +75,36 @@ export type TodosControllerListErrors = {
      * The pagination parameters are invalid.
      */
     400: {
-        error: {
-            code: string;
-            message: string;
-            details?: Array<{
-                path?: Array<string>;
-                message: string;
-            }>;
-        };
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'request/invalid';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 400;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
+        /**
+         * One entry per invalid field, for the client to map to a message.
+         */
+        errors: Array<{
+            in: 'body' | 'query' | 'path';
+            /**
+             * RFC 6901 JSON pointer to the field, such as /title.
+             */
+            pointer: string;
+            code: 'required' | 'invalid_type' | 'too_short' | 'too_long' | 'too_small' | 'too_large' | 'invalid_format' | 'invalid_value' | 'unrecognized_key' | 'invalid';
+            /**
+             * Values the message needs, such as maximum.
+             */
+            params?: {
+                [key: string]: string | number;
+            };
+        }>;
     };
 };
 
@@ -103,14 +141,36 @@ export type TodosControllerCreateErrors = {
      * The request body is invalid.
      */
     400: {
-        error: {
-            code: string;
-            message: string;
-            details?: Array<{
-                path?: Array<string>;
-                message: string;
-            }>;
-        };
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'request/invalid';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 400;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
+        /**
+         * One entry per invalid field, for the client to map to a message.
+         */
+        errors: Array<{
+            in: 'body' | 'query' | 'path';
+            /**
+             * RFC 6901 JSON pointer to the field, such as /title.
+             */
+            pointer: string;
+            code: 'required' | 'invalid_type' | 'too_short' | 'too_long' | 'too_small' | 'too_large' | 'invalid_format' | 'invalid_value' | 'unrecognized_key' | 'invalid';
+            /**
+             * Values the message needs, such as maximum.
+             */
+            params?: {
+                [key: string]: string | number;
+            };
+        }>;
     };
 };
 
@@ -144,30 +204,75 @@ export type TodosControllerCompleteData = {
 
 export type TodosControllerCompleteErrors = {
     /**
+     * The id is not a UUID.
+     */
+    400: {
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'request/invalid';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 400;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
+        /**
+         * One entry per invalid field, for the client to map to a message.
+         */
+        errors: Array<{
+            in: 'body' | 'query' | 'path';
+            /**
+             * RFC 6901 JSON pointer to the field, such as /title.
+             */
+            pointer: string;
+            code: 'required' | 'invalid_type' | 'too_short' | 'too_long' | 'too_small' | 'too_large' | 'invalid_format' | 'invalid_value' | 'unrecognized_key' | 'invalid';
+            /**
+             * Values the message needs, such as maximum.
+             */
+            params?: {
+                [key: string]: string | number;
+            };
+        }>;
+    };
+    /**
      * No todo has this id.
      */
     404: {
-        error: {
-            code: string;
-            message: string;
-            details?: Array<{
-                path?: Array<string>;
-                message: string;
-            }>;
-        };
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'todo/not-found';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 404;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
     };
     /**
-     * The todo is already completed.
+     * The todo is already completed, or another request changed it first.
      */
     409: {
-        error: {
-            code: string;
-            message: string;
-            details?: Array<{
-                path?: Array<string>;
-                message: string;
-            }>;
-        };
+        /**
+         * Stable code of the problem, to match on.
+         */
+        type: 'todo/already-completed' | 'todo/concurrent-modification';
+        /**
+         * English summary of the type.
+         */
+        title: string;
+        status: 409;
+        /**
+         * English explanation of this occurrence, for debugging.
+         */
+        detail: string;
     };
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { TODO_CONCURRENT_MODIFICATION } from "#src/modules/todos/application/ports/todo-repository.port";
 import { TODO_NOT_FOUND } from "#src/modules/todos/application/use-cases/complete-todo.use-case";
 import { TODO_ALREADY_COMPLETED } from "#src/modules/todos/domain/todo";
 import { createSystemUnderTest } from "#src/modules/todos/test/create-system-under-test";
@@ -54,6 +55,22 @@ describe("Todos module: create, complete and list todos", () => {
 		expect(await system.listTodos()).toEqual([
 			expect.objectContaining({ updatedAt: firstCompletion }),
 		]);
+	});
+
+	it("Given an open todo, when two requests complete it at the same time, then one succeeds and the other is told it was modified", async () => {
+		const system = createSystemUnderTest();
+		const todo = await system.createTodo("Write the release notes");
+
+		const results = await Promise.all([
+			system.completeTodo(todo.id),
+			system.completeTodo(todo.id),
+		]);
+
+		expect(results.filter((result) => result.success)).toHaveLength(1);
+		expect(results.find((result) => !result.success)).toEqual({
+			success: false,
+			error: expect.objectContaining({ code: TODO_CONCURRENT_MODIFICATION }),
+		});
 	});
 
 	it("Given no todo with this id, when it is completed, then it is not found", async () => {

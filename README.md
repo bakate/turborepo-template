@@ -142,9 +142,13 @@ The API currently includes:
 - Helmet security headers
 - Rate limiting with `@nestjs/throttler`
 - Zod request validation (body, query and path params)
-- Stable error response body; business errors mapped to 400/404/409 in one
-  place per controller; unexpected 5xx logged with their stack trace, never
-  leaked to the client
+- Every error is an RFC 9457 `application/problem+json` with a stable `type`
+  to match on (`request/invalid`, `todo/already-completed`...). Invalid input
+  lists each field in `errors[]` (`in`, `pointer`, `code`, `params`); business
+  errors map to their problem in one lookup table per controller; unexpected
+  5xx are logged with their stack trace, never leaked to the client
+- Optimistic locking: a `version` column makes two concurrent updates of the
+  same todo end in one success and one `409 todo/concurrent-modification`
 - Environment validation at startup (fails fast). Secrets come from the
   environment only; settings have defaults in code. Production requires
   `PERSISTENCE=postgres` and a `DATABASE_URL`
@@ -164,7 +168,7 @@ Example endpoints:
 | :-- | :-- | :-- |
 | `POST` | `/api/todos` | `201`, or `400 VALIDATION_FAILED` |
 | `GET` | `/api/todos?limit=20&offset=0` | `200`, most recent first |
-| `PATCH` | `/api/todos/:id/complete` | `200`, `404 TODO_NOT_FOUND`, `409 TODO_ALREADY_COMPLETED` |
+| `PATCH` | `/api/todos/:id/complete` | `200`, `404 todo/not-found`, `409 todo/already-completed` or `todo/concurrent-modification` |
 | `GET` | `/api/health` | `200 {"status":"ok","database":"up"}` or `503` |
 
 ### Adding a feature module
@@ -197,19 +201,27 @@ Example endpoints:
   release step before starting the new version.
 - Repositories map rows to domain entities (`Todo.restore`): Drizzle types
   never leave the infrastructure layer.
-- `save` is an upsert (`INSERT ... ON CONFLICT (id) DO UPDATE`).
+- `add` inserts; `update` runs `UPDATE ... WHERE id = $1 AND version = $2`
+  and bumps the version, so a stale write fails instead of overwriting.
 
 Error response shape:
 
 ```json
 {
-  "error": {
-    "code": "VALIDATION_FAILED",
-    "message": "Request validation failed.",
-    "details": []
-  }
+  "type": "request/invalid",
+  "title": "The request is invalid.",
+  "status": 400,
+  "detail": "One or more fields are invalid.",
+  "errors": [
+    { "in": "body", "pointer": "/title", "code": "too_long", "params": { "maximum": 120 } }
+  ]
 }
 ```
+
+Field codes: `required`, `invalid_type`, `too_short`, `too_long`,
+`too_small`, `too_large`, `invalid_format`, `invalid_value`,
+`unrecognized_key`, `invalid`. Clients translate `code` and `params` into
+their own message; `title` and `detail` are English, for debugging.
 
 Secrets, read from the environment only (`apps/api/.env` locally, the
 platform's secret store in production), with no default:
