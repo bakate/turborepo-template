@@ -1,3 +1,4 @@
+import type { ConfigService } from "@nestjs/config";
 import { z } from "zod";
 
 const defaultPort = 3000;
@@ -76,6 +77,8 @@ const appConfigSchema = z
 	});
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
+
+export type AppConfigService = ConfigService<AppConfig, true>;
 
 export function validateAppConfig(config: Record<string, unknown>): AppConfig {
 	const result = appConfigSchema.safeParse(config);

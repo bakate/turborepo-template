@@ -1,11 +1,9 @@
-// Applies pending SQL migrations from ./drizzle. Runs with the app's own
-// dependencies (no drizzle-kit needed), so it can run as a release step.
 import { resolve } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
-import { loadEnvFile } from "../../../config/load-env-file";
+import { loadEnvFile } from "#src/config/load-env-file";
 
 loadEnvFile();
 

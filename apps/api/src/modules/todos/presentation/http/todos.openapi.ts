@@ -1,5 +1,7 @@
 import type { ApiBody, ApiOkResponse } from "@nestjs/swagger";
 
+import { TODO_TITLE_MAX_LENGTH } from "#src/modules/todos/domain/todo-title";
+
 type RequestBodySchema = Extract<
 	Parameters<typeof ApiBody>[0],
 	{ readonly schema: unknown }
@@ -47,7 +49,7 @@ export const createTodoBodyOpenApiSchema: RequestBodySchema = {
 		title: {
 			type: "string",
 			minLength: 1,
-			maxLength: 120,
+			maxLength: TODO_TITLE_MAX_LENGTH,
 			example: "Ship the API template",
 		},
 	},

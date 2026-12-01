@@ -5,17 +5,21 @@ import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
 
 import { configureApp } from "./app.setup";
+import type { AppConfigService } from "./config/app.config";
 import { AppModule } from "./modules/app.module";
+import { API_GLOBAL_PREFIX } from "./shared/presentation/api-routes";
 
 async function bootstrap(): Promise<void> {
-	// Buffer the startup logs until the pino logger is plugged in.
 	const app = await NestFactory.create(AppModule, { bufferLogs: true });
-	const port = app.get(ConfigService).getOrThrow<number>("PORT");
+	const configService: AppConfigService = app.get(ConfigService);
+	const port = configService.get("PORT", { infer: true });
 
 	configureApp({ app });
 	await app.listen(port);
 
-	app.get(Logger).log(`API listening on http://localhost:${port}/api`);
+	app
+		.get(Logger)
+		.log(`API listening on http://localhost:${port}/${API_GLOBAL_PREFIX}`);
 }
 
 void bootstrap();

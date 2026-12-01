@@ -1,3 +1,2 @@
-// Every Drizzle table of the API, in one place: used by the Drizzle client
-// (typed queries) and by drizzle-kit (migration generation).
-export { todosTable } from "../../../modules/todos/infrastructure/persistence/todo.table";
+// drizzle-kit generates migrations from this file only (drizzle.config.ts): export every table here.
+export { todosTable } from "#src/modules/todos/infrastructure/persistence/todo.table";

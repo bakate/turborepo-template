@@ -1,13 +1,11 @@
 import {
-	BadRequestException,
 	Body,
-	ConflictException,
 	Controller,
 	Get,
 	HttpCode,
+	HttpException,
 	HttpStatus,
 	Inject,
-	NotFoundException,
 	Param,
 	Patch,
 	Post,
@@ -25,19 +23,25 @@ import {
 	ApiQuery,
 	ApiTags,
 } from "@nestjs/swagger";
-import { createApiErrorBody } from "../../../../shared/presentation/api-error";
-import { ZodValidationPipe } from "../../../../shared/presentation/zod-validation.pipe";
 import {
 	type CompleteTodoError,
 	CompleteTodoUseCase,
-} from "../../application/use-cases/complete-todo.use-case";
-import { CreateTodoUseCase } from "../../application/use-cases/create-todo.use-case";
-import { ListTodosUseCase } from "../../application/use-cases/list-todos.use-case";
+	TODO_NOT_FOUND,
+} from "#src/modules/todos/application/use-cases/complete-todo.use-case";
+import { CreateTodoUseCase } from "#src/modules/todos/application/use-cases/create-todo.use-case";
+import { ListTodosUseCase } from "#src/modules/todos/application/use-cases/list-todos.use-case";
+import { TODO_ALREADY_COMPLETED } from "#src/modules/todos/domain/todo";
+import { createApiErrorBody } from "#src/shared/presentation/api-error";
+import { ZodValidationPipe } from "#src/shared/presentation/zod-validation.pipe";
 import {
 	type CreateTodoRequest,
 	createTodoRequestSchema,
 } from "./create-todo.request";
-import { type ListTodosQuery, listTodosQuerySchema } from "./list-todos.query";
+import {
+	type ListTodosQuery,
+	listTodosQuerySchema,
+	TODOS_PAGE_SIZE_MAX,
+} from "./list-todos.query";
 import { todoIdParamSchema } from "./todo-id.param";
 import {
 	type CreateTodoResponseDto,
@@ -45,6 +49,7 @@ import {
 	type TodoEnvelopeResponseDto,
 	toTodoResponseDto,
 } from "./todo-response.dto";
+import { TODOS_CONTROLLER_PATH } from "./todo-routes";
 import {
 	apiErrorOpenApiSchema,
 	createTodoBodyOpenApiSchema,
@@ -52,8 +57,13 @@ import {
 	listTodosResponseOpenApiSchema,
 } from "./todos.openapi";
 
+const httpStatusByCompleteTodoError = {
+	[TODO_NOT_FOUND]: HttpStatus.NOT_FOUND,
+	[TODO_ALREADY_COMPLETED]: HttpStatus.CONFLICT,
+} as const satisfies Record<CompleteTodoError["code"], HttpStatus>;
+
 @ApiTags("Todos")
-@Controller("todos")
+@Controller(TODOS_CONTROLLER_PATH)
 export class TodosController {
 	constructor(
 		@Inject(CreateTodoUseCase)
@@ -79,22 +89,11 @@ export class TodosController {
 		@Body(new ZodValidationPipe(createTodoRequestSchema))
 		request: CreateTodoRequest,
 	): Promise<CreateTodoResponseDto> {
-		const result = await this.createTodoUseCase.execute({
+		const todo = await this.createTodoUseCase.execute({
 			title: request.title,
 		});
 
-		if (!result.success) {
-			throw new BadRequestException(
-				createApiErrorBody({
-					code: result.error.code,
-					message: result.error.message,
-				}),
-			);
-		}
-
-		return {
-			todo: toTodoResponseDto({ todo: result.value }),
-		};
+		return { todo: toTodoResponseDto({ todo }) };
 	}
 
 	@Get()
@@ -102,7 +101,12 @@ export class TodosController {
 	@ApiQuery({
 		name: "limit",
 		required: false,
-		schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+		schema: {
+			type: "integer",
+			minimum: 1,
+			maximum: TODOS_PAGE_SIZE_MAX,
+			default: 20,
+		},
 	})
 	@ApiQuery({
 		name: "offset",
@@ -150,25 +154,17 @@ export class TodosController {
 		const result = await this.completeTodoUseCase.execute({ id });
 
 		if (!result.success) {
-			throw toHttpException(result.error);
+			throw new HttpException(
+				createApiErrorBody({
+					code: result.error.code,
+					message: result.error.message,
+				}),
+				httpStatusByCompleteTodoError[result.error.code],
+			);
 		}
 
 		return {
 			todo: toTodoResponseDto({ todo: result.value }),
 		};
-	}
-}
-
-/** Maps each business error to its HTTP status, in one explicit place. */
-function toHttpException(error: CompleteTodoError): Error {
-	const body = createApiErrorBody({ code: error.code, message: error.message });
-
-	switch (error.code) {
-		case "TODO_NOT_FOUND":
-			return new NotFoundException(body);
-		case "TODO_ALREADY_COMPLETED":
-			return new ConflictException(body);
-		case "INVALID_TODO_TITLE":
-			return new BadRequestException(body);
 	}
 }

@@ -1,19 +1,15 @@
-import type { Todo } from "../../domain/todo";
+import type { Todo } from "#src/modules/todos/domain/todo";
 
 export type TodoPage = {
 	readonly limit: number;
 	readonly offset: number;
 };
 
-/**
- * Persistence port. The application layer only knows this contract; the
- * infrastructure layer provides an in-memory and a PostgreSQL implementation.
- */
 export type TodoRepository = {
-	/** Inserts the todo, or updates it when the id already exists (upsert). */
+	/** Upsert: inserts a new todo, or overwrites the stored one with the same id. */
 	save(params: { readonly todo: Todo }): Promise<void>;
 	findById(params: { readonly id: string }): Promise<Todo | null>;
-	/** Most recent first. */
+	/** Most recent first; equal creation times are ordered by id, descending. */
 	findAll(params: { readonly page: TodoPage }): Promise<readonly Todo[]>;
 };
 

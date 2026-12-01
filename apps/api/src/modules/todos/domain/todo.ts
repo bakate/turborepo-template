@@ -1,63 +1,55 @@
-import { failure, type Result, success } from "../../../shared/result";
+import { failure, type Result, success } from "#src/shared/result";
+import type { TodoTitle } from "./todo-title";
 
-export type TodoError = {
-	readonly code: "INVALID_TODO_TITLE" | "TODO_ALREADY_COMPLETED";
+export const TODO_ALREADY_COMPLETED = "TODO_ALREADY_COMPLETED";
+
+export type TodoAlreadyCompletedError = {
+	readonly code: typeof TODO_ALREADY_COMPLETED;
 	readonly message: string;
 };
 
 export type TodoProperties = {
 	readonly id: string;
-	readonly title: string;
+	readonly title: TodoTitle;
 	readonly completed: boolean;
 	readonly createdAt: Date;
 	readonly updatedAt: Date | null;
 };
 
-type CreateTodoParams = {
-	readonly id: string;
-	readonly title: string;
-	readonly now: Date;
-};
-
 export class Todo {
 	private constructor(private readonly properties: TodoProperties) {}
 
-	static create({ id, title, now }: CreateTodoParams): Result<Todo, TodoError> {
-		const normalizedTitle = title.trim();
-
-		if (normalizedTitle.length === 0) {
-			return failure({
-				error: {
-					code: "INVALID_TODO_TITLE",
-					message: "Todo title cannot be empty.",
-				},
-			});
-		}
-
-		return success({
-			value: new Todo({
-				id,
-				title: normalizedTitle,
-				completed: false,
-				createdAt: now,
-				updatedAt: null,
-			}),
+	static create({
+		id,
+		title,
+		now,
+	}: {
+		readonly id: string;
+		readonly title: TodoTitle;
+		readonly now: Date;
+	}): Todo {
+		return new Todo({
+			id,
+			title,
+			completed: false,
+			createdAt: now,
+			updatedAt: null,
 		});
 	}
 
-	/**
-	 * Rebuilds an entity that was already validated when it was created, for
-	 * example when a repository reads it back from the database.
-	 */
 	static restore(properties: TodoProperties): Todo {
 		return new Todo({ ...properties });
 	}
 
-	complete({ now }: { readonly now: Date }): Result<Todo, TodoError> {
+	complete({
+		now,
+	}: {
+		readonly now: Date;
+	}): Result<Todo, TodoAlreadyCompletedError> {
 		if (this.properties.completed) {
 			return failure({
 				error: {
-					code: "TODO_ALREADY_COMPLETED",
+					code: TODO_ALREADY_COMPLETED,
 					message: "Todo is already completed.",
 				},
 			});
@@ -76,7 +68,7 @@ export class Todo {
 		return this.properties.id;
 	}
 
-	get title(): string {
+	get title(): TodoTitle {
 		return this.properties.title;
 	}
 

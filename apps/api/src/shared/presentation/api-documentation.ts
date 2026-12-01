@@ -6,48 +6,53 @@ import {
 } from "@nestjs/swagger";
 import { apiReference } from "@scalar/nestjs-api-reference";
 
-const documentationPath = "/api/docs";
-const openApiJsonPath = "/api/docs/openapi.json";
-const scalarContentSecurityPolicy = [
-	"default-src 'self'",
-	"base-uri 'self'",
-	"object-src 'none'",
-	"frame-ancestors 'self'",
-	"img-src 'self' data: https:",
-	"font-src 'self' https: data:",
-	"style-src 'self' 'unsafe-inline' https:",
-	"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-	"script-src-elem 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-	"connect-src 'self'",
-	...(process.env.NODE_ENV === "production"
-		? ["upgrade-insecure-requests"]
-		: []),
-].join("; ");
+import { API_DOCUMENTATION_PATH, OPENAPI_JSON_PATH } from "./api-routes";
+
+// Scalar loads its scripts and fonts from a CDN, so its page gets a looser policy than the API's Helmet default.
+function scalarContentSecurityPolicy({
+	isProduction,
+}: {
+	readonly isProduction: boolean;
+}): string {
+	return [
+		"default-src 'self'",
+		"base-uri 'self'",
+		"object-src 'none'",
+		"frame-ancestors 'self'",
+		"img-src 'self' data: https:",
+		"font-src 'self' https: data:",
+		"style-src 'self' 'unsafe-inline' https:",
+		"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+		"script-src-elem 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+		"connect-src 'self'",
+		...(isProduction ? ["upgrade-insecure-requests"] : []),
+	].join("; ");
+}
 
 export function setupApiDocumentation({
 	app,
+	isProduction,
 }: {
 	readonly app: INestApplication;
+	readonly isProduction: boolean;
 }): void {
+	const contentSecurityPolicy = scalarContentSecurityPolicy({ isProduction });
 	const document = createApiDocument({ app });
 	const httpAdapter = app.getHttpAdapter();
 
-	httpAdapter.get(openApiJsonPath, (_request, response) => {
+	httpAdapter.get(OPENAPI_JSON_PATH, (_request, response) => {
 		response.json(document);
 	});
 
 	app.use(
-		documentationPath,
+		API_DOCUMENTATION_PATH,
 		(_request: unknown, response: DocumentationResponse, next: () => void) => {
-			response.setHeader(
-				"Content-Security-Policy",
-				scalarContentSecurityPolicy,
-			);
+			response.setHeader("Content-Security-Policy", contentSecurityPolicy);
 			next();
 		},
 		apiReference({
 			pageTitle: "Turborepo Template API",
-			url: openApiJsonPath,
+			url: OPENAPI_JSON_PATH,
 		}),
 	);
 }

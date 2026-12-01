@@ -1,11 +1,11 @@
 import { desc, eq } from "drizzle-orm";
-
-import type { Database } from "../../../../shared/infrastructure/database/database.module";
 import type {
 	TodoPage,
 	TodoRepository,
-} from "../../application/ports/todo-repository.port";
-import { Todo } from "../../domain/todo";
+} from "#src/modules/todos/application/ports/todo-repository.port";
+import { Todo } from "#src/modules/todos/domain/todo";
+import { todoTitleSchema } from "#src/modules/todos/domain/todo-title";
+import type { Database } from "#src/shared/infrastructure/database/database.module";
 import { type TodoRow, todosTable } from "./todo.table";
 
 export class DrizzleTodoRepository implements TodoRepository {
@@ -66,7 +66,7 @@ function toRow(todo: Todo): TodoRow {
 function toDomain(row: TodoRow): Todo {
 	return Todo.restore({
 		id: row.id,
-		title: row.title,
+		title: todoTitleSchema.parse(row.title),
 		completed: row.completed,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,

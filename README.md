@@ -170,17 +170,22 @@ Example endpoints:
 ### Adding a feature module
 
 1. `domain/`: entity with factory (`create`), rehydration (`restore`) and
-   behaviour methods returning a `Result` instead of throwing.
+   behaviour methods returning a `Result` instead of throwing. A concept a
+   primitive would blur gets a branded Zod schema (`todoTitleSchema`).
 2. `application/`: a port (`XRepository` type + injection token) and one class
-   per use case, plain TypeScript.
+   per use case, plain TypeScript, taking its dependencies as one object. Time
+   and ids come from the shared `Clock` and `IdGenerator` ports.
 3. `infrastructure/`: a Drizzle table (`x.table.ts`, exported from
    `shared/infrastructure/database/schema.ts`), a Drizzle repository and an
    in-memory one.
-4. `presentation/`: Zod schemas, controller, error-to-HTTP mapping, OpenAPI.
+4. `presentation/`: Zod schemas, controller, an error-to-status lookup table
+   (`satisfies Record<ErrorCode, HttpStatus>`), OpenAPI.
 5. `pnpm db:generate --name add_x && pnpm db:migrate`, then
    `pnpm generate:api`.
-6. Unit tests on domain and use cases (in-memory repository), e2e tests in
-   `apps/api/test`.
+6. `Given …, when …, then …` scenarios through the module's
+   `test/create-system-under-test.ts` (use cases, in-memory repository, fixed
+   clock), and HTTP scenarios through `apps/api/test/create-system-under-test.ts`.
+7. Imports that leave their directory go through `#src/*`, never `../`.
 
 ## Database
 
@@ -331,8 +336,9 @@ of casting or manually shaping objects.
 
 API test pyramid:
 
-- **Unit** (`src/**/*.test.ts`): domain entities and use cases, with the real
-  `InMemoryTodoRepository` instead of mocks.
+- **Use cases** (`src/**/*.test.ts`): behaviour scenarios named
+  `Given …, when …, then …`, through a module's `createSystemUnderTest` (real
+  `InMemoryTodoRepository`, controllable `Clock`, sequential `IdGenerator`).
 - **E2E** (`apps/api/test/*.e2e.test.ts`): the full Nest app (same pipeline as
   `main.ts`, through `configureApp`) called over HTTP with supertest. They run
   in memory by default, and against PostgreSQL when `TEST_DATABASE_URL` is set

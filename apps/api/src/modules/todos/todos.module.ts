@@ -1,26 +1,29 @@
 import { Module } from "@nestjs/common";
 
 import {
-	DATABASE,
-	type Database,
-} from "../../shared/infrastructure/database/database.module";
-import {
 	TODO_REPOSITORY,
 	type TodoRepository,
-} from "./application/ports/todo-repository.port";
-import { CompleteTodoUseCase } from "./application/use-cases/complete-todo.use-case";
-import { CreateTodoUseCase } from "./application/use-cases/create-todo.use-case";
-import { ListTodosUseCase } from "./application/use-cases/list-todos.use-case";
-import { DrizzleTodoRepository } from "./infrastructure/persistence/drizzle-todo.repository";
-import { InMemoryTodoRepository } from "./infrastructure/persistence/in-memory-todo.repository";
-import { TodosController } from "./presentation/http/todos.controller";
+} from "#src/modules/todos/application/ports/todo-repository.port";
+import { CompleteTodoUseCase } from "#src/modules/todos/application/use-cases/complete-todo.use-case";
+import { CreateTodoUseCase } from "#src/modules/todos/application/use-cases/create-todo.use-case";
+import { ListTodosUseCase } from "#src/modules/todos/application/use-cases/list-todos.use-case";
+import { DrizzleTodoRepository } from "#src/modules/todos/infrastructure/persistence/drizzle-todo.repository";
+import { InMemoryTodoRepository } from "#src/modules/todos/infrastructure/persistence/in-memory-todo.repository";
+import { TodosController } from "#src/modules/todos/presentation/http/todos.controller";
+import { CLOCK, type Clock } from "#src/shared/application/ports/clock";
+import {
+	ID_GENERATOR,
+	type IdGenerator,
+} from "#src/shared/application/ports/id-generator";
+import {
+	DATABASE,
+	type Database,
+} from "#src/shared/infrastructure/database/database.module";
 
 @Module({
 	controllers: [TodosController],
 	providers: [
 		{
-			// The adapter is chosen once, at startup: use cases never know which
-			// one they get (dependency inversion through the port).
 			provide: TODO_REPOSITORY,
 			inject: [DATABASE],
 			useFactory: (database: Database | null): TodoRepository =>
@@ -30,21 +33,24 @@ import { TodosController } from "./presentation/http/todos.controller";
 		},
 		{
 			provide: CreateTodoUseCase,
-			inject: [TODO_REPOSITORY],
-			useFactory: (todoRepository: TodoRepository) =>
-				new CreateTodoUseCase(todoRepository),
+			inject: [TODO_REPOSITORY, CLOCK, ID_GENERATOR],
+			useFactory: (
+				todoRepository: TodoRepository,
+				clock: Clock,
+				idGenerator: IdGenerator,
+			) => new CreateTodoUseCase({ todoRepository, clock, idGenerator }),
 		},
 		{
 			provide: ListTodosUseCase,
 			inject: [TODO_REPOSITORY],
 			useFactory: (todoRepository: TodoRepository) =>
-				new ListTodosUseCase(todoRepository),
+				new ListTodosUseCase({ todoRepository }),
 		},
 		{
 			provide: CompleteTodoUseCase,
-			inject: [TODO_REPOSITORY],
-			useFactory: (todoRepository: TodoRepository) =>
-				new CompleteTodoUseCase(todoRepository),
+			inject: [TODO_REPOSITORY, CLOCK],
+			useFactory: (todoRepository: TodoRepository, clock: Clock) =>
+				new CompleteTodoUseCase({ todoRepository, clock }),
 		},
 	],
 })

@@ -1,4 +1,4 @@
-import type { Todo } from "../../domain/todo";
+import type { Todo } from "#src/modules/todos/domain/todo";
 
 export type TodoResponseDto = {
 	readonly id: string;
