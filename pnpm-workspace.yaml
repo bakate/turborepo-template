@@ -1,3 +1,7 @@
+engineStrict: true
+nodeLinker: hoisted
+linkWorkspacePackages: true
+
 packages:
   - "apps/*"
   - "tooling/*"
@@ -7,18 +11,6 @@ allowBuilds:
   esbuild: true
   "@biomejs/biome": true
 
-# -------------------------------------------------------------------------
-# PNPM Catalogs
-# -------------------------------------------------------------------------
-# Define strict versions for dependencies used across multiple packages.
-#
-# Referenced in package.json as: "dependency": "catalog:"
-#
-# Advantages:
-# 1. Single Source of Truth: Update version in ONE place for the entire repo.
-# 2. Deduplication: Guarantees every package uses the exact same version.
-# 3. Consistency: Prevents mismatches between apps/packages.
-# -------------------------------------------------------------------------
 catalog:
   typescript: 6.0.3
   zod: 4.4.3
