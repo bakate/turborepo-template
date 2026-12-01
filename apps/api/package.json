@@ -3,17 +3,23 @@
 	"version": "0.1.0",
 	"private": true,
 	"main": "dist/main.js",
+	"imports": {
+		"#src/*": {
+			"development": "./src/*.ts",
+			"default": "./dist/*.js"
+		}
+	},
 	"scripts": {
 		"build": "tsc -p tsconfig.build.json",
 		"check": "biome check .",
 		"clean": "rm -rf dist coverage .turbo .cache",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "tsx src/shared/infrastructure/database/migrate.ts",
+		"db:migrate": "tsx --conditions=development src/shared/infrastructure/database/migrate.ts",
 		"db:migrate:prod": "node dist/shared/infrastructure/database/migrate.js",
 		"db:studio": "drizzle-kit studio",
-		"dev": "tsx watch src/main.ts",
+		"dev": "tsx watch --conditions=development src/main.ts",
 		"format": "biome format --write .",
-		"generate:openapi": "tsx scripts/generate-openapi.ts",
+		"generate:openapi": "tsx --conditions=development scripts/generate-openapi.ts",
 		"start": "node dist/main.js",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",
@@ -41,7 +47,6 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",
-		"@faker-js/faker": "catalog:",
 		"@nestjs/testing": "11.1.28",
 		"@types/node": "catalog:",
 		"@types/pg": "8.23.1",

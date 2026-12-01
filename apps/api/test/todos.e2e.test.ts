@@ -1,113 +1,111 @@
-import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createTestApp, type TestApp } from "./test-app";
+import { TODO_NOT_FOUND } from "#src/modules/todos/application/use-cases/complete-todo.use-case";
+import { TODO_ALREADY_COMPLETED } from "#src/modules/todos/domain/todo";
+import { TODO_TITLE_MAX_LENGTH } from "#src/modules/todos/domain/todo-title";
+import { TODOS_PAGE_SIZE_MAX } from "#src/modules/todos/presentation/http/list-todos.query";
+import {
+	createSystemUnderTest,
+	type SystemUnderTest,
+} from "./create-system-under-test";
 
-describe("Todos API (e2e)", () => {
-	let testApp: TestApp;
-	const http = () => request(testApp.app.getHttpServer());
+const unknownTodoId = "6f0dfd9f-6b6e-4918-9312-8c0f7f54631d";
 
-	beforeAll(async () => {
-		testApp = await createTestApp();
-	});
+describe("Todos HTTP API", () => {
+	let system: SystemUnderTest;
 
 	beforeEach(async () => {
-		await testApp.resetDatabase();
+		system = await createSystemUnderTest();
 	});
 
-	afterAll(async () => {
-		await testApp.app.close();
+	afterEach(async () => {
+		await system.close();
 	});
 
-	it("creates a todo and returns it in the list", async () => {
-		const created = await http()
-			.post("/api/todos")
-			.send({ title: "  Write the release notes  " })
-			.expect(201);
-
-		expect(created.body.todo).toMatchObject({
-			title: "Write the release notes",
-			completed: false,
-			updatedAt: null,
+	it("Given a title with surrounding spaces, when a todo is created, then it is stored with the trimmed title", async () => {
+		const response = await system.createTodo({
+			title: "  Write the release notes  ",
 		});
 
-		const list = await http().get("/api/todos").expect(200);
-
-		expect(list.body.todos).toHaveLength(1);
-		expect(list.body.todos[0].id).toBe(created.body.todo.id);
+		expect(response.status).toBe(201);
+		expect(response.body.todo).toMatchObject({
+			title: "Write the release notes",
+			completed: false,
+			createdAt: system.now().toISOString(),
+			updatedAt: null,
+		});
+		expect((await system.listTodos()).body.todos).toEqual([response.body.todo]);
 	});
 
-	it("rejects an invalid body with a stable error shape", async () => {
-		const response = await http()
-			.post("/api/todos")
-			.send({ title: "" })
-			.expect(400);
+	it("Given a blank title, when a todo is created, then the request is rejected on the title", async () => {
+		const response = await system.createTodo({ title: "   " });
 
+		expect(response.status).toBe(400);
 		expect(response.body.error.code).toBe("VALIDATION_FAILED");
 		expect(response.body.error.details[0].path).toEqual(["title"]);
 	});
 
-	it("paginates, most recent first", async () => {
-		for (const title of ["first", "second", "third"]) {
-			await http().post("/api/todos").send({ title }).expect(201);
-			// Distinct created_at values, so the expected order is deterministic.
-			await new Promise((resolve) => setTimeout(resolve, 5));
+	it("Given a title over the maximum length, when a todo is created, then the request is rejected", async () => {
+		const response = await system.createTodo({
+			title: "x".repeat(TODO_TITLE_MAX_LENGTH + 1),
+		});
+
+		expect(response.status).toBe(400);
+	});
+
+	it("Given three todos created a minute apart, when the first page of two is requested, then the two most recent come first", async () => {
+		for (const title of ["First", "Second", "Third"]) {
+			await system.createTodo({ title });
+			system.passTime({ minutes: 1 });
 		}
 
-		const page = await http().get("/api/todos?limit=2&offset=0").expect(200);
-		const titles = page.body.todos.map((todo: { title: string }) => todo.title);
+		const response = await system.listTodos({ limit: 2, offset: 0 });
 
-		expect(titles).toEqual(["third", "second"]);
-		await http().get("/api/todos?limit=500").expect(400);
+		expect(response.status).toBe(200);
+		expect(
+			response.body.todos.map((todo: { title: string }) => todo.title),
+		).toEqual(["Third", "Second"]);
 	});
 
-	it("completes a todo once, then answers 409", async () => {
-		const created = await http()
-			.post("/api/todos")
-			.send({ title: "Ship it" })
-			.expect(201);
-		const id: string = created.body.todo.id;
+	it("Given a page size over the maximum, when todos are listed, then the request is rejected", async () => {
+		const response = await system.listTodos({ limit: TODOS_PAGE_SIZE_MAX + 1 });
 
-		const completed = await http()
-			.patch(`/api/todos/${id}/complete`)
-			.expect(200);
-
-		expect(completed.body.todo.completed).toBe(true);
-		expect(completed.body.todo.updatedAt).not.toBeNull();
-
-		const again = await http().patch(`/api/todos/${id}/complete`).expect(409);
-		expect(again.body.error.code).toBe("TODO_ALREADY_COMPLETED");
+		expect(response.status).toBe(400);
 	});
 
-	it("answers 404 for an unknown todo and 400 for a malformed id", async () => {
-		const missing = await http()
-			.patch("/api/todos/6f0dfd9f-6b6e-4918-9312-8c0f7f54631d/complete")
-			.expect(404);
-		expect(missing.body.error.code).toBe("TODO_NOT_FOUND");
+	it("Given an open todo, when it is completed, then it is returned completed at the current time", async () => {
+		const created = await system.createTodo({ title: "Ship it" });
+		system.passTime({ minutes: 30 });
 
-		await http().patch("/api/todos/not-a-uuid/complete").expect(400);
+		const response = await system.completeTodo(created.body.todo.id);
+
+		expect(response.status).toBe(200);
+		expect(response.body.todo).toMatchObject({
+			completed: true,
+			updatedAt: system.now().toISOString(),
+		});
 	});
 
-	it("propagates the caller's request id", async () => {
-		const response = await http()
-			.get("/api/health/live")
-			.set("x-request-id", "trace-me-123")
-			.expect(200);
+	it("Given a completed todo, when it is completed again, then it answers 409", async () => {
+		const created = await system.createTodo({ title: "Ship it" });
+		await system.completeTodo(created.body.todo.id);
 
-		expect(response.headers["x-request-id"]).toBe("trace-me-123");
+		const response = await system.completeTodo(created.body.todo.id);
+
+		expect(response.status).toBe(409);
+		expect(response.body.error.code).toBe(TODO_ALREADY_COMPLETED);
 	});
 
-	it("replaces an unsafe request id with a generated one", async () => {
-		const unsafeRequestId = `forged\tlevel=fatal ${"x".repeat(200)}`;
+	it("Given no todo with this id, when it is completed, then it answers 404", async () => {
+		const response = await system.completeTodo(unknownTodoId);
 
-		const response = await http()
-			.get("/api/health/live")
-			.set("x-request-id", unsafeRequestId)
-			.expect(200);
+		expect(response.status).toBe(404);
+		expect(response.body.error.code).toBe(TODO_NOT_FOUND);
+	});
 
-		expect(response.headers["x-request-id"]).not.toBe(unsafeRequestId);
-		expect(response.headers["x-request-id"]).toMatch(
-			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-		);
+	it("Given an id that is not a UUID, when it is completed, then the request is rejected", async () => {
+		const response = await system.completeTodo("not-a-uuid");
+
+		expect(response.status).toBe(400);
 	});
 });

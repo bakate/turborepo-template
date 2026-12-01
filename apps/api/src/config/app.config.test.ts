@@ -4,8 +4,8 @@ import { validateAppConfig } from "./app.config";
 
 const databaseUrl = "postgres://app:app@localhost:5432/app";
 
-describe("validateAppConfig", () => {
-	it("returns defaults when optional variables are missing", () => {
+describe("API configuration: validated once at startup", () => {
+	it("Given no variable, when the configuration is validated, then every setting takes its default", () => {
 		const config = validateAppConfig({});
 
 		expect(config).toEqual({
@@ -21,7 +21,7 @@ describe("validateAppConfig", () => {
 		});
 	});
 
-	it("coerces numeric environment variables", () => {
+	it("Given numeric settings as text, when the configuration is validated, then they become numbers", () => {
 		const config = validateAppConfig({
 			PORT: "3100",
 			API_RATE_LIMIT_TTL_MS: "120000",
@@ -33,19 +33,19 @@ describe("validateAppConfig", () => {
 		expect(config.API_RATE_LIMIT_LIMIT).toBe(50);
 	});
 
-	it("fails fast when numeric variables are invalid", () => {
+	it("Given a port that is not a number, when the configuration is validated, then startup fails", () => {
 		expect(() => validateAppConfig({ PORT: "not-a-port" })).toThrow(
 			"Invalid API environment configuration",
 		);
 	});
 
-	it("rejects a database URL that is not a PostgreSQL connection string", () => {
+	it("Given a non-PostgreSQL database URL, when the configuration is validated, then startup fails", () => {
 		expect(() =>
 			validateAppConfig({ DATABASE_URL: "mysql://localhost:3306/app" }),
 		).toThrow("DATABASE_URL");
 	});
 
-	it("never echoes a rejected secret in the error", () => {
+	it("Given a rejected secret, when the configuration is validated, then the error never shows its value", () => {
 		const secretUrl = "mysql://root:s3cr3t@db.internal/app";
 
 		expect(() => validateAppConfig({ DATABASE_URL: secretUrl })).toThrow(
@@ -55,29 +55,31 @@ describe("validateAppConfig", () => {
 		);
 	});
 
-	it("keeps in-memory persistence even when a database URL is present", () => {
+	it("Given a database URL alone, when the configuration is validated, then persistence stays in memory", () => {
 		expect(validateAppConfig({ DATABASE_URL: databaseUrl }).PERSISTENCE).toBe(
 			"memory",
 		);
 	});
 
-	it("requires a database URL when persistence is postgres", () => {
+	it("Given postgres persistence without a database URL, when the configuration is validated, then startup fails", () => {
 		expect(() => validateAppConfig({ PERSISTENCE: "postgres" })).toThrow(
 			"DATABASE_URL is required when PERSISTENCE is postgres",
 		);
 	});
 
-	it("requires postgres persistence in production", () => {
+	it("Given production with in-memory persistence, when the configuration is validated, then startup fails", () => {
 		expect(() =>
 			validateAppConfig({ NODE_ENV: "production", DATABASE_URL: databaseUrl }),
 		).toThrow("PERSISTENCE must be postgres in production");
+	});
 
-		expect(
-			validateAppConfig({
-				NODE_ENV: "production",
-				PERSISTENCE: "postgres",
-				DATABASE_URL: databaseUrl,
-			}).PERSISTENCE,
-		).toBe("postgres");
+	it("Given production with postgres and a database URL, when the configuration is validated, then it is accepted", () => {
+		const config = validateAppConfig({
+			NODE_ENV: "production",
+			PERSISTENCE: "postgres",
+			DATABASE_URL: databaseUrl,
+		});
+
+		expect(config.PERSISTENCE).toBe("postgres");
 	});
 });

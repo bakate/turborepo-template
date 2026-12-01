@@ -1,39 +1,49 @@
-import { failure, type Result } from "../../../../shared/result";
-import type { Todo, TodoError } from "../../domain/todo";
-import type { TodoRepository } from "../ports/todo-repository.port";
+import type { TodoRepository } from "#src/modules/todos/application/ports/todo-repository.port";
+import type {
+	Todo,
+	TodoAlreadyCompletedError,
+} from "#src/modules/todos/domain/todo";
+import type { Clock } from "#src/shared/application/ports/clock";
+import { failure, type Result } from "#src/shared/result";
+
+export const TODO_NOT_FOUND = "TODO_NOT_FOUND";
 
 export type CompleteTodoError =
-	| TodoError
+	| TodoAlreadyCompletedError
 	| {
-			readonly code: "TODO_NOT_FOUND";
+			readonly code: typeof TODO_NOT_FOUND;
 			readonly message: string;
 	  };
 
-type CompleteTodoCommand = {
-	readonly id: string;
-};
-
 export class CompleteTodoUseCase {
-	constructor(
-		private readonly todoRepository: TodoRepository,
-		private readonly clock: () => Date = () => new Date(),
-	) {}
+	private readonly todoRepository: TodoRepository;
+	private readonly clock: Clock;
+
+	constructor({
+		todoRepository,
+		clock,
+	}: {
+		readonly todoRepository: TodoRepository;
+		readonly clock: Clock;
+	}) {
+		this.todoRepository = todoRepository;
+		this.clock = clock;
+	}
 
 	async execute({
 		id,
-	}: CompleteTodoCommand): Promise<Result<Todo, CompleteTodoError>> {
+	}: {
+		readonly id: string;
+	}): Promise<Result<Todo, CompleteTodoError>> {
 		const todo = await this.todoRepository.findById({ id });
 
 		if (todo === null) {
 			return failure({
-				error: {
-					code: "TODO_NOT_FOUND",
-					message: "Todo not found.",
-				},
+				error: { code: TODO_NOT_FOUND, message: "Todo not found." },
 			});
 		}
 
-		const result = todo.complete({ now: this.clock() });
+		const result = todo.complete({ now: this.clock.now() });
 
 		if (!result.success) {
 			return result;

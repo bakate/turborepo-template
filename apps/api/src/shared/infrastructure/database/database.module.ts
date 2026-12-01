@@ -9,13 +9,12 @@ import { ConfigService } from "@nestjs/config";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import type { AppConfigService } from "#src/config/app.config";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
 
-/** The pg connection pool, or null when PERSISTENCE is memory. */
 export const DATABASE_POOL = Symbol("DATABASE_POOL");
-/** The typed Drizzle client, or null when PERSISTENCE is memory. */
 export const DATABASE = Symbol("DATABASE");
 
 @Global()
@@ -24,8 +23,8 @@ export const DATABASE = Symbol("DATABASE");
 		{
 			provide: DATABASE_POOL,
 			inject: [ConfigService],
-			useFactory: (configService: ConfigService): Pool | null => {
-				if (configService.getOrThrow<string>("PERSISTENCE") === "memory") {
+			useFactory: (configService: AppConfigService): Pool | null => {
+				if (configService.get("PERSISTENCE", { infer: true }) === "memory") {
 					new Logger("Database").log(
 						"PERSISTENCE=memory: using in-memory repositories.",
 					);
@@ -33,8 +32,10 @@ export const DATABASE = Symbol("DATABASE");
 				}
 
 				return new Pool({
-					connectionString: configService.getOrThrow<string>("DATABASE_URL"),
-					max: configService.getOrThrow<number>("DATABASE_POOL_MAX"),
+					connectionString: configService.getOrThrow("DATABASE_URL", {
+						infer: true,
+					}),
+					max: configService.get("DATABASE_POOL_MAX", { infer: true }),
 				});
 			},
 		},
@@ -50,7 +51,6 @@ export const DATABASE = Symbol("DATABASE");
 export class DatabaseModule implements OnApplicationShutdown {
 	constructor(@Inject(DATABASE_POOL) private readonly pool: Pool | null) {}
 
-	/** Closes the connections cleanly on SIGTERM (rolling deploys). */
 	async onApplicationShutdown(): Promise<void> {
 		await this.pool?.end();
 	}
