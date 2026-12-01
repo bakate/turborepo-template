@@ -1,80 +1,87 @@
 # Turborepo Template
 
-A modern full-stack Turborepo template with a production-ready Nest.js API
-(PostgreSQL, migrations, structured logs, health checks, e2e tests), a
-React/Vite frontend with feature-local client models and XState application
-machines, and a strict TypeScript/Biome toolchain.
+Un template full-stack Turborepo avec une API Nest.js prête pour la
+production (PostgreSQL, migrations, logs structurés, health checks, erreurs
+RFC 9457, verrou optimiste, tests e2e), un frontend React/Vite avec des
+modèles client et des machines XState rangés par feature, et une chaîne
+TypeScript/Biome stricte.
 
-Maintained by [Bakate](https://github.com/bakate/turborepo-template).
+Maintenu par [Bakate](https://github.com/bakate/turborepo-template).
+
+Avant de contribuer, humain ou agent : [`AGENTS.md`](AGENTS.md),
+[`CODING_STANDARDS.md`](CODING_STANDARDS.md), [`GLOSSARY.md`](GLOSSARY.md),
+[les ADR](docs/adr/README.md) et [la note de sécurité](docs/security.md).
 
 ## Stack
 
-- **Monorepo**: Turborepo + pnpm workspaces
-- **Backend**: Nest.js, DDD, hexagonal architecture, Zod validation, Scalar docs
-- **Database**: PostgreSQL, Drizzle ORM, SQL migrations (drizzle-kit)
-- **Observability**: pino structured logs, request id propagation, health checks
-- **Frontend**: React, Vite, Mantine
-- **Application state**: XState machines colocated with frontend features
-- **Client models**: Feature-local TypeScript models with Zod validation
-- **Quality**: Biome, Vitest, strict TypeScript, Husky, Commitlint, lint-staged
+- **Monorepo** : Turborepo + workspaces pnpm
+- **Backend** : Nest.js, DDD, architecture hexagonale, validation Zod, docs Scalar
+- **Base de données** : PostgreSQL 18, Drizzle ORM, migrations SQL (drizzle-kit)
+- **Observabilité** : logs structurés pino, propagation du request id, health checks
+- **Frontend** : React, Vite, Mantine
+- **État applicatif** : machines XState rangées avec leur feature frontend
+- **Modèles client** : modèles TypeScript par feature, validés par Zod
+- **Qualité** : Biome, Vitest, TypeScript strict, Husky, Commitlint, lint-staged
 
-## Requirements
+## Prérequis
 
-- Node.js `>=22.14`
+- Node.js 26 LTS (`^26.13.0`, voir `.nvmrc`) : l'installation échoue sur
+  une autre version (ADR 0001)
 - pnpm `>=11`
-- Docker (optional: only for the PostgreSQL database)
+- Docker (facultatif : seulement pour PostgreSQL)
 
-## Quick Start
+## Démarrage rapide
 
 ```sh
 pnpm install
-pnpm dev          # in-memory repositories, no Docker needed
+pnpm dev          # repositories en mémoire, sans Docker
 ```
 
-With PostgreSQL:
+Avec PostgreSQL :
 
 ```sh
-cp apps/api/.env.example apps/api/.env   # secrets only
-pnpm db:up        # PostgreSQL 18 in Docker (creates app and app_test databases)
-pnpm db:migrate   # apply SQL migrations
+cp apps/api/.env.example apps/api/.env   # secrets uniquement
+pnpm db:up        # PostgreSQL 18 dans Docker (crée les bases app et app_test)
+pnpm db:migrate   # applique les migrations SQL
 PERSISTENCE=postgres pnpm dev
 ```
 
-`PERSISTENCE` picks the repository adapter explicitly: `memory` (default in
-development and test) or `postgres`. Production refuses to start unless it is
-`postgres` with a `DATABASE_URL`.
+`PERSISTENCE` choisit explicitement l'adapter de persistance : `memory`
+(par défaut en développement et en test) ou `postgres`. En production,
+l'API refuse de démarrer sans `PERSISTENCE=postgres` et une `DATABASE_URL`
+(ADR 0006).
 
-Upgrading from the PostgreSQL 17 volume? Its data directory is not compatible
-with PostgreSQL 18: run `docker compose down -v` (local data is lost), then
-`pnpm db:up` and `pnpm db:migrate` again.
+Vous venez d'un volume PostgreSQL 17 ? Son dossier de données n'est pas
+compatible avec PostgreSQL 18 : lancez `docker compose down -v` (les données
+locales sont perdues), puis `pnpm db:up` et `pnpm db:migrate`.
 
-Default local URLs:
+URLs locales par défaut :
 
-- API: `http://localhost:3000/api`
-- API docs: `http://localhost:3000/api/docs`
-- OpenAPI JSON: `http://localhost:3000/api/docs/openapi.json`
-- Web: `http://localhost:5173`
+- API : `http://localhost:3000/api`
+- Documentation de l'API : `http://localhost:3000/api/docs`
+- OpenAPI JSON : `http://localhost:3000/api/docs/openapi.json`
+- Web : `http://localhost:5173`
 
 ## Scripts
 
-| Command | Description |
+| Commande | Rôle |
 | :-- | :-- |
-| `pnpm dev` | Start development tasks through Turborepo |
-| `pnpm build` | Build/typecheck all buildable apps and packages |
-| `pnpm test` | Run unit tests across the monorepo |
-| `pnpm test:e2e` | Boot the API and test it over HTTP (in-memory, or PostgreSQL when `TEST_DATABASE_URL` is set) |
-| `pnpm db:up` / `pnpm db:down` | Start / stop PostgreSQL (docker-compose) |
-| `pnpm db:generate` | Generate a SQL migration from the Drizzle schema |
-| `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
-| `pnpm test:coverage` | Run tests with coverage where configured |
-| `pnpm check` | Run Biome checks and write safe fixes |
-| `pnpm generate:api` | Generate OpenAPI JSON and frontend API types |
-| `pnpm check:api-contract` | Fail when committed API artifacts are stale |
-| `pnpm format` | Run Biome formatting |
-| `pnpm lint` | Run Biome linting |
-| `pnpm clean` | Remove local build/cache artifacts per workspace |
+| `pnpm dev` | Lance les tâches de développement via Turborepo |
+| `pnpm build` | Build de toutes les apps et de tous les packages |
+| `pnpm test` | Scénarios unitaires de tout le monorepo |
+| `pnpm test:e2e` | Démarre l'API et la teste en HTTP (en mémoire, ou sur PostgreSQL si `TEST_DATABASE_URL` est défini) |
+| `pnpm test:coverage` | Tests avec couverture, là où elle est configurée |
+| `pnpm db:up` / `pnpm db:down` | Démarre / arrête PostgreSQL (docker-compose) |
+| `pnpm db:generate` | Génère une migration SQL à partir du schéma Drizzle |
+| `pnpm db:migrate` | Applique les migrations en attente sur `DATABASE_URL` |
+| `pnpm check` | Lint et format Biome |
+| `pnpm typecheck` | Vérification des types de tout le monorepo |
+| `pnpm generate:api` | Génère l'OpenAPI JSON et les types de l'API pour le frontend |
+| `pnpm check:api-contract` | Échoue si les artefacts d'API committés sont périmés |
+| `pnpm format` | Formatage Biome |
+| `pnpm clean` | Supprime les artefacts de build et les caches |
 
-Recommended validation before committing:
+Validation recommandée avant un commit :
 
 ```sh
 pnpm check
@@ -84,127 +91,141 @@ pnpm test:e2e
 pnpm build
 ```
 
-## Workspace Layout
+## Organisation du workspace
 
 ```txt
 apps/
-  api/        Nest.js HTTP API
-  web/        React + Vite frontend
+  api/        API HTTP Nest.js
+  web/        Frontend React + Vite
 
 tooling/
-  biome-config/    Shared Biome configuration
-  typescript/      Shared TypeScript configurations
-  openapi-codegen/ Isolated OpenAPI type-generation tooling
+  biome-config/    Configuration Biome partagée
+  typescript/      Configurations TypeScript partagées
+  openapi-codegen/ Génération des types depuis l'OpenAPI, isolée
 
-docker-compose.yml PostgreSQL for local development and e2e tests
+docs/
+  adr/             Décisions d'architecture
+  security.md      OWASP Top 10 : couvert, limites connues
+
+docker-compose.yml PostgreSQL pour le développement local et les tests e2e
 ```
 
-## Backend Architecture
+## Architecture backend
 
-The API lives in `apps/api` and uses a light DDD + hexagonal structure per
-module.
+L'API vit dans `apps/api` et suit, module par module, un découpage DDD léger
+et hexagonal (ADR 0002).
 
 ```txt
 apps/api/src/modules/todos/
-  domain/          Entity and business rules
-  application/     Use cases and ports
-  infrastructure/  Technical adapters, repositories, providers
-  presentation/    HTTP controllers, request DTOs, OpenAPI schemas
+  domain/          Entité, value objects et règles métier
+  application/     Use cases et ports
+  infrastructure/  Adapters techniques : repositories Drizzle et en mémoire
+  presentation/    Controllers HTTP, schémas de requête, problèmes, OpenAPI
+  test/            createSystemUnderTest des scénarios de use cases
 
 apps/api/src/shared/
-  infrastructure/database/  pg pool, Drizzle client, schema index, migrator
-  infrastructure/logging/   pino logger and request id
-  presentation/             error shape, exception filter, Zod pipe, docs
+  application/ports/        Clock, IdGenerator
+  infrastructure/database/  Pool pg, client Drizzle, index du schéma, migrateur
+  infrastructure/logging/   Logger pino et request id
+  presentation/             Problem details, filtre d'exceptions, pipe Zod, docs, routes
 ```
 
-Request flow:
+Parcours d'une requête :
 
 ```txt
-HTTP -> Zod pipe -> Controller -> Use case -> Domain entity
+HTTP -> pipe Zod -> Controller -> Use case -> Entité du domaine
                                      |
                               TodoRepository (port)
                                 /              \
               DrizzleTodoRepository      InMemoryTodoRepository
-                 (PostgreSQL)          (PERSISTENCE=memory, unit tests)
+                 (PostgreSQL)          (PERSISTENCE=memory, tests)
 ```
 
-Rules:
+Règles :
 
-- `domain` contains business rules and has no Nest dependency.
-- `application` contains plain TypeScript use cases and ports, with no Nest
-  dependency or decorators.
-- `infrastructure` implements ports.
-- `presentation` maps HTTP requests/responses to application use cases.
-- Controllers stay thin. They validate input, call use cases, and map errors.
+- `domain` contient les règles métier, sans aucune dépendance à Nest.
+- `application` contient des use cases et des ports en TypeScript simple,
+  sans dépendance à Nest ni décorateurs.
+- `infrastructure` implémente les ports.
+- `presentation` traduit les requêtes et réponses HTTP vers les use cases.
+- Les controllers restent fins : ils valident l'entrée, appellent un use
+  case et traduisent son résultat.
 
-The API currently includes:
+L'API inclut aujourd'hui :
 
-- Helmet security headers
-- Rate limiting with `@nestjs/throttler`
-- Zod request validation (body, query and path params)
-- Every error is an RFC 9457 `application/problem+json` with a stable `type`
-  to match on (`request/invalid`, `todo/already-completed`...). Invalid input
-  lists each field in `errors[]` (`in`, `pointer`, `code`, `params`); business
-  errors map to their problem in one lookup table per controller; unexpected
-  5xx are logged with their stack trace, never leaked to the client
-- Optimistic locking: a `version` column makes two concurrent updates of the
-  same todo end in one success and one `409 todo/concurrent-modification`
-- Environment validation at startup (fails fast). Secrets come from the
-  environment only; settings have defaults in code. Production requires
-  `PERSISTENCE=postgres` and a `DATABASE_URL`
-- PostgreSQL through Drizzle, versioned SQL migrations, connection pool closed
-  on shutdown (`SIGTERM`)
-- Structured JSON logs (pino, pretty in development) with an `X-Request-Id`
-  read from the caller or generated, returned in the response and attached to
-  every log line
-- `GET /api/health/live` (liveness) and `GET /api/health` (readiness, checks the
-  database, `503` when it is down)
-- Pagination (`limit`, `offset`) backed by an index on `created_at`
-- Scalar API documentation
+- Les en-têtes de sécurité Helmet
+- Un rate limiting avec `@nestjs/throttler`
+- La validation Zod des requêtes (corps, query et paramètres de chemin)
+- Des erreurs RFC 9457 `application/problem+json` avec un `type` stable
+  (`request/invalid`, `todo/already-completed`…). Une entrée invalide liste
+  chaque champ dans `errors[]` (`in`, `pointer`, `code`, `params`) ; chaque
+  erreur métier correspond à un problème dans une lookup table par module ;
+  une erreur 5xx inattendue est loggée avec sa stack, jamais renvoyée au
+  client (ADR 0008, ADR 0009)
+- Un verrou optimiste : une colonne `version` fait que deux mises à jour
+  concurrentes d'une même todo donnent un succès et un
+  `409 todo/concurrent-modification` (ADR 0010)
+- La validation de la configuration au démarrage (échec immédiat). Les
+  secrets viennent uniquement de l'environnement, les réglages ont leurs
+  valeurs par défaut dans le code (ADR 0007)
+- PostgreSQL via Drizzle, des migrations SQL versionnées, et un pool de
+  connexions fermé à l'arrêt (`SIGTERM`)
+- Des logs JSON structurés (pino, lisibles en développement) avec un
+  `X-Request-Id` repris de l'appelant s'il est sûr, sinon généré, renvoyé
+  dans la réponse et attaché à chaque ligne de log
+- `GET /api/health/live` (liveness) et `GET /api/health` (readiness : vérifie
+  la base, `503` si elle est indisponible)
+- Une pagination (`limit`, `offset`) appuyée sur un index sur `created_at`
+- Une documentation d'API Scalar
 
-Example endpoints:
+Endpoints d'exemple :
 
-| Method | Path | Result |
+| Méthode | Chemin | Résultat |
 | :-- | :-- | :-- |
-| `POST` | `/api/todos` | `201`, or `400 VALIDATION_FAILED` |
-| `GET` | `/api/todos?limit=20&offset=0` | `200`, most recent first |
-| `PATCH` | `/api/todos/:id/complete` | `200`, `404 todo/not-found`, `409 todo/already-completed` or `todo/concurrent-modification` |
-| `GET` | `/api/health` | `200 {"status":"ok","database":"up"}` or `503` |
+| `POST` | `/api/todos` | `201`, ou `400 request/invalid` |
+| `GET` | `/api/todos?limit=20&offset=0` | `200`, les plus récentes d'abord |
+| `PATCH` | `/api/todos/:id/complete` | `200`, `404 todo/not-found`, `409 todo/already-completed` ou `todo/concurrent-modification` |
+| `GET` | `/api/health` | `200 {"status":"ok","database":"up"}` ou `503 server/unavailable` |
 
-### Adding a feature module
+### Ajouter un module
 
-1. `domain/`: entity with factory (`create`), rehydration (`restore`) and
-   behaviour methods returning a `Result` instead of throwing. A concept a
-   primitive would blur gets a branded Zod schema (`todoTitleSchema`).
-2. `application/`: a port (`XRepository` type + injection token) and one class
-   per use case, plain TypeScript, taking its dependencies as one object. Time
-   and ids come from the shared `Clock` and `IdGenerator` ports.
-3. `infrastructure/`: a Drizzle table (`x.table.ts`, exported from
-   `shared/infrastructure/database/schema.ts`), a Drizzle repository and an
-   in-memory one.
-4. `presentation/`: Zod schemas, controller, an error-to-status lookup table
-   (`satisfies Record<ErrorCode, HttpStatus>`), OpenAPI.
-5. `pnpm db:generate --name add_x && pnpm db:migrate`, then
+La recette pas à pas est dans [`AGENTS.md`](AGENTS.md). En résumé :
+
+1. `domain/` : une entité avec une factory (`create`), une réhydratation
+   (`restore`) et des méthodes métier qui renvoient un `Result` au lieu de
+   lever une exception. Un concept qu'une primitive rendrait flou reçoit un
+   schéma Zod brandé (`todoTitleSchema`, ADR 0005).
+2. `application/` : un port (type `XRepository` + token d'injection) et une
+   classe par use case, en TypeScript simple, avec ses dépendances passées
+   en un seul objet. L'heure et les ids viennent des ports partagés `Clock`
+   et `IdGenerator`.
+3. `infrastructure/` : une table Drizzle (`x.table.ts`, exportée depuis
+   `shared/infrastructure/database/schema.ts`), un repository Drizzle et un
+   repository en mémoire, avec la même sémantique.
+4. `presentation/` : schémas Zod, controller, une table de problèmes par
+   code d'erreur (`satisfies Record<ErrorCode, Problem>`), OpenAPI.
+5. `pnpm db:generate --name add_x && pnpm db:migrate`, puis
    `pnpm generate:api`.
-6. `Given …, when …, then …` scenarios through the module's
-   `test/create-system-under-test.ts` (use cases, in-memory repository, fixed
-   clock), and HTTP scenarios through `apps/api/test/create-system-under-test.ts`.
-7. Imports that leave their directory go through `#src/*`, never `../`.
+6. Des scénarios `Given …, when …, then …` via le
+   `test/create-system-under-test.ts` du module, et des scénarios HTTP via
+   `apps/api/test/create-system-under-test.ts` (ADR 0011).
+7. Les imports qui sortent de leur dossier passent par `#src/*`, jamais par
+   `../` (ADR 0004).
 
-## Database
+## Base de données
 
-- Schema in TypeScript (`*.table.ts`), migrations in SQL in `apps/api/drizzle`
-  (reviewed and committed like code).
-- `pnpm db:generate --name <change>` diffs the schema and writes a migration;
-  `pnpm db:migrate` applies it. In production, run
-  `pnpm --filter api db:migrate:prod` (compiled, no dev dependency) as a
-  release step before starting the new version.
-- Repositories map rows to domain entities (`Todo.restore`): Drizzle types
-  never leave the infrastructure layer.
-- `add` inserts; `update` runs `UPDATE ... WHERE id = $1 AND version = $2`
-  and bumps the version, so a stale write fails instead of overwriting.
+- Le schéma est en TypeScript (`*.table.ts`), les migrations sont en SQL dans
+  `apps/api/drizzle`, relues et committées comme du code.
+- `pnpm db:generate --name <changement>` compare le schéma et écrit une
+  migration ; `pnpm db:migrate` l'applique. En production, lancez
+  `pnpm --filter api db:migrate:prod` (compilé, sans dépendance de dev) comme
+  étape de release, avant de démarrer la nouvelle version.
+- Les repositories traduisent les lignes en entités du domaine
+  (`Todo.restore`) : les types Drizzle ne sortent jamais de l'infrastructure.
+- `add` insère ; `update` exécute `UPDATE ... WHERE id = $1 AND version = $2`
+  et incrémente la version : une écriture périmée échoue au lieu d'écraser.
 
-Error response shape:
+Format d'une erreur :
 
 ```json
 {
@@ -218,191 +239,186 @@ Error response shape:
 }
 ```
 
-Field codes: `required`, `invalid_type`, `too_short`, `too_long`,
+Codes de champ : `required`, `invalid_type`, `too_short`, `too_long`,
 `too_small`, `too_large`, `invalid_format`, `invalid_value`,
-`unrecognized_key`, `invalid`. Clients translate `code` and `params` into
-their own message; `title` and `detail` are English, for debugging.
+`unrecognized_key`, `invalid`. Le client traduit `code` et `params` en son
+propre message ; `title` et `detail` sont en anglais, pour le débogage.
 
-Secrets, read from the environment only (`apps/api/.env` locally, the
-platform's secret store in production), with no default:
+Secrets, lus uniquement depuis l'environnement (`apps/api/.env` en local, le
+coffre à secrets de la plateforme en production), sans valeur par défaut :
 
-| Variable | Description |
+| Variable | Rôle |
 | :-- | :-- |
-| `DATABASE_URL` | PostgreSQL URL, required when `PERSISTENCE=postgres` |
-| `TEST_DATABASE_URL` | Database used by `pnpm test:e2e` (tables are truncated) |
+| `DATABASE_URL` | URL PostgreSQL, obligatoire si `PERSISTENCE=postgres` |
+| `TEST_DATABASE_URL` | Base utilisée par `pnpm test:e2e` (ses tables sont vidées) |
 
-Settings, with defaults in `apps/api/src/config/app.config.ts`; set one only
-when a deployment needs another value:
+Réglages, avec leurs valeurs par défaut dans
+`apps/api/src/config/app.config.ts` ; n'en définissez un que si un
+déploiement a besoin d'une autre valeur :
 
-| Variable | Default | Description |
+| Variable | Défaut | Rôle |
 | :-- | :-- | :-- |
-| `NODE_ENV` | `development` | `development`, `test` or `production` |
-| `PORT` | `3000` | API HTTP port |
-| `LOG_LEVEL` | `info` | pino level (`debug`, `info`, `warn`, `silent`...) |
-| `PERSISTENCE` | `memory` | `memory` or `postgres` (required in production) |
-| `DATABASE_POOL_MAX` | `10` | Max connections in the pg pool |
-| `CORS_ORIGIN` | unset | Allowed CORS origin |
-| `API_RATE_LIMIT_TTL_MS` | `60000` | Rate-limit window in milliseconds |
-| `API_RATE_LIMIT_LIMIT` | `100` | Max requests per rate-limit window |
+| `NODE_ENV` | `development` | `development`, `test` ou `production` |
+| `PORT` | `3000` | Port HTTP de l'API |
+| `LOG_LEVEL` | `info` | Niveau pino (`debug`, `info`, `warn`, `silent`…) |
+| `PERSISTENCE` | `memory` | `memory` ou `postgres` (obligatoire en production) |
+| `DATABASE_POOL_MAX` | `10` | Nombre maximal de connexions du pool pg |
+| `CORS_ORIGIN` | non défini | Origine CORS autorisée |
+| `API_RATE_LIMIT_TTL_MS` | `60000` | Fenêtre du rate limit, en millisecondes |
+| `API_RATE_LIMIT_LIMIT` | `100` | Nombre maximal de requêtes par fenêtre |
 
-## Frontend Architecture
+## Architecture frontend
 
-The frontend lives in `apps/web`. React stays mostly responsible for UI
-composition. Frontend workflows are colocated with the feature that owns them.
+Le frontend vit dans `apps/web`. React se charge surtout de composer l'UI.
+Les workflows frontend sont rangés avec la feature qui les possède.
 
 ```txt
 apps/web/src/
   features/
     todos/
-      application/  Framework-agnostic XState machines and ports
-      infrastructure/ Browser adapters and HTTP gateways
-      model/        Client models and runtime response validation
-      *.ts          React hooks that connect UI to application machines
-  main.tsx         App composition
+      application/    Machines XState et ports, indépendants du framework
+      infrastructure/ Adapters navigateur et gateways HTTP
+      model/          Modèles client et validation des réponses
+      *.ts            Hooks React qui relient l'UI aux machines
+  main.tsx            Composition de l'application
 ```
 
-The Vite dev server proxies `/api` to `http://localhost:3000`, so the web app can
-call API routes through relative URLs.
+Le serveur de dev Vite redirige `/api` vers `http://localhost:3000` : le
+web appelle l'API avec des URLs relatives.
 
-## API Contract Generation
+## Génération du contrat d'API
 
-The API owns the HTTP contract. `pnpm generate:api` creates:
+L'API possède le contrat HTTP. `pnpm generate:api` produit :
 
-- `apps/api/openapi/openapi.json` directly from the Nest application
-- `apps/web/src/generated/api/types.gen.ts` from that local OpenAPI document
+- `apps/api/openapi/openapi.json`, directement depuis l'application Nest
+- `apps/web/src/generated/api/types.gen.ts`, depuis ce document OpenAPI local
 
-The generated types are consumed directly by the feature HTTP gateway. Runtime
-responses still pass through the feature Zod parser because generated TypeScript
-types do not validate untrusted JSON.
+Les types générés sont utilisés directement par la gateway HTTP de la
+feature. Les réponses passent quand même par le parser Zod de la feature,
+parce que des types TypeScript ne valident pas un JSON non fiable.
 
-The code generator is isolated in `tooling/openapi-codegen` with TypeScript 6.
-This prevents its compiler-API dependency from forcing the TypeScript 7
-applications to downgrade. Generated files must not be edited manually.
+Le générateur est isolé dans `tooling/openapi-codegen`, avec sa propre
+version de TypeScript : sa dépendance à l'API du compilateur ne contraint
+pas la version des applications. Les fichiers générés ne se modifient pas à
+la main.
 
-## Frontend Models
+## Modèles frontend
 
-`apps/web/src/features/todos/model` contains the client representation of todos
-and the Zod parsing used at HTTP boundaries. It is intentionally separate from
-the backend domain entity.
+`apps/web/src/features/todos/model` contient la représentation client des
+todos et le parsing Zod utilisé aux frontières HTTP. Il est volontairement
+séparé de l'entité du domaine backend.
 
-Example responsibilities:
+Responsabilités :
 
-- Branded identifiers
-- Entity/value object validation
-- Runtime validation for remote data
-- Client-model tests
+- Identifiants brandés
+- Validation des entités et value objects
+- Validation à l'exécution des données distantes
+- Tests du modèle client
 
-Do not import React, Nest, HTTP clients, browser APIs, or database clients into
-the model.
+N'importez ni React, ni Nest, ni client HTTP, ni API navigateur, ni client
+de base de données dans le modèle.
 
-## Frontend Application Layer
+## Couche application frontend
 
-`apps/web/src/features/todos/application` contains the framework-agnostic
-workflows owned by the todos frontend feature. It currently uses XState machines
-for todo flows.
+`apps/web/src/features/todos/application` contient les workflows de la
+feature todos, indépendants du framework. Ils s'appuient aujourd'hui sur des
+machines XState.
 
-The React hooks import their machines directly from the feature:
+Les hooks React importent leurs machines directement depuis la feature :
 
 ```ts
 import { createTodoMachine } from "./application/machines/create-todo.machine";
 import { todoListMachine } from "./application/machines/todo-list.machine";
 ```
 
-The machines and ports remain independent from React and browser APIs. Avoid
-barrel files such as `index.ts`; use explicit module imports.
+Machines et ports restent indépendants de React et des API navigateur. Pas
+de fichier barrel `index.ts` : des imports de module explicites.
 
 ### Gateways
 
-A gateway is an application port. It describes what the application needs from
-the outside world without knowing how it is implemented.
+Une gateway est un port applicatif : elle décrit ce dont l'application a
+besoin du monde extérieur sans savoir comment c'est implémenté.
 
 ```txt
-XState machine
-  -> TodoGateway port
-    -> TodoHttpGateway adapter in apps/web
+Machine XState
+  -> port TodoGateway
+    -> adapter TodoHttpGateway dans apps/web
 ```
 
-Example:
+- `TodoGateway` : le contrat applicatif
+- `TodoHttpGateway` : l'implémentation HTTP navigateur, avec `fetch`
 
-- `TodoGateway`: application contract
-- `TodoHttpGateway`: browser HTTP implementation using `fetch`
-
-This keeps workflows reusable if the UI changes from React to another frontend
+Les workflows restent réutilisables si l'UI passe de React à un autre
 framework.
 
-## Testing
+## Tests
 
-Use Vitest for unit tests. Use `@faker-js/faker` for generated test data, but keep
-assertions deterministic by storing generated values in local constants.
+Les tests sont des scénarios de comportement nommés
+`Given …, when …, then …`, observés à travers une couture publique
+(ADR 0011).
 
-Good pattern:
+Pyramide de l'API :
 
-```ts
-const todoTitle = faker.lorem.words({ min: 2, max: 5 });
+- **Use cases** (`src/**/*.test.ts`) : via le `createSystemUnderTest` du
+  module (vrai `InMemoryTodoRepository`, `Clock` contrôlable, `IdGenerator`
+  séquentiel). Pas de mock.
+- **HTTP** (`apps/api/test/*.e2e.test.ts`) : l'application Nest complète
+  (le même pipeline que `main.ts`, via `configureApp`), appelée en HTTP avec
+  supertest, horloge substituée. En mémoire par défaut, sur PostgreSQL quand
+  `TEST_DATABASE_URL` est défini (la CI le fait avec un service Postgres).
+  Ces tests ne lisent jamais `DATABASE_URL` : ils ne peuvent pas effacer vos
+  données de développement.
 
-expect(result.value.title).toBe(todoTitle);
-```
+Côté web, `@faker-js/faker` génère des données de test ; gardez des
+assertions déterministes en stockant les valeurs générées dans des
+constantes locales. Quand un type du modèle client est brandé, construisez
+les fixtures avec son parser plutôt qu'avec un cast.
 
-When a client-model type is branded, build fixtures through its parser instead
-of casting or manually shaping objects.
+## Style de code
 
-API test pyramid:
+Les règles sont dans [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
-- **Use cases** (`src/**/*.test.ts`): behaviour scenarios named
-  `Given …, when …, then …`, through a module's `createSystemUnderTest` (real
-  `InMemoryTodoRepository`, controllable `Clock`, sequential `IdGenerator`).
-- **E2E** (`apps/api/test/*.e2e.test.ts`): the full Nest app (same pipeline as
-  `main.ts`, through `configureApp`) called over HTTP with supertest. They run
-  in memory by default, and against PostgreSQL when `TEST_DATABASE_URL` is set
-  (CI does this with a Postgres service container). They never read
-  `DATABASE_URL`, so they cannot wipe your development data.
+## Outillage
 
-## Code Style
+Biome est le formateur et le linter. VS Code doit utiliser l'extension Biome
+comme formateur par défaut de ce workspace. Prettier et ESLint ne font pas
+partie de la chaîne de formatage.
 
-- TypeScript strict mode is enabled.
-- No `any` for application code.
-- Prefer explicit return-value errors over thrown business errors.
-- Use `readonly` data shapes where possible.
-- Use package `exports` for public APIs.
-- Keep imports scoped to the layer that owns the dependency.
+La configuration partagée vit dans `tooling/biome-config` et est reprise par
+les fichiers `biome.json` de chaque workspace.
 
-## Tooling
+## Hooks Git et CI
 
-Biome is the formatter and linter. VS Code should use the Biome extension as the
-default formatter for this workspace. Prettier and ESLint are intentionally not
-part of the active formatting path.
+Le template inclut Husky, Commitlint et lint-staged.
 
-Shared config lives in `tooling/biome-config` and is consumed by workspace-level
-`biome.json` files.
-
-## Git Hooks and CI
-
-The template includes Husky, Commitlint, and lint-staged.
-
-Commit messages should follow Conventional Commits:
+Les messages de commit suivent Conventional Commits, avec un sujet en
+minuscules :
 
 ```txt
-feat: add todo creation machine
-fix: handle invalid todo gateway response
+feat(api): add todo deletion
+fix(web): handle an invalid todo gateway response
 ```
 
-GitHub Actions run on every pull request and on `main`/`staging`: Biome,
-typecheck, unit tests, migrations and e2e tests against a PostgreSQL service,
-build, and the API contract check.
+GitHub Actions tourne sur chaque pull request et sur `main`/`staging` :
+Biome, typecheck, tests unitaires, migrations et tests e2e sur un service
+PostgreSQL, build, et vérification du contrat d'API. Le jeton de la CI est
+limité à `contents: read`.
 
-## Remote Caching
+## Cache distant
 
-Turborepo remote caching can be enabled when needed:
+Le cache distant de Turborepo s'active au besoin :
 
 ```sh
 npx turbo login
 npx turbo link
 ```
 
-## Useful Links
+## Liens utiles
 
 - [Turborepo](https://turbo.build/repo/docs)
 - [Nest.js](https://docs.nestjs.com/)
+- [Drizzle](https://orm.drizzle.team/)
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 - [XState](https://stately.ai/docs/xstate)
 - [Mantine](https://mantine.dev/)
 - [Biome](https://biomejs.dev/)
