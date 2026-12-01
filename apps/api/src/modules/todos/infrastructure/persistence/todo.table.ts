@@ -1,6 +1,7 @@
 import {
 	boolean,
 	index,
+	integer,
 	pgTable,
 	timestamp,
 	uuid,
@@ -17,6 +18,7 @@ export const todosTable = pgTable(
 		completed: boolean("completed").notNull().default(false),
 		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true }),
+		version: integer("version").notNull().default(1),
 	},
 	(table) => [index("todos_created_at_idx").on(table.createdAt.desc())],
 );

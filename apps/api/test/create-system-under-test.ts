@@ -48,6 +48,12 @@ export async function createSystemUnderTest() {
 		listTodos: (query: Readonly<Record<string, number>> = {}) =>
 			http().get(todosRoute).query(query),
 		completeTodo: (id: string) => http().patch(`${todosRoute}/${id}/complete`),
+		sendRawTodo: (rawBody: string) =>
+			http()
+				.post(todosRoute)
+				.set("content-type", "application/json")
+				.send(rawBody),
+		requestUnknownRoute: () => http().get(`/${API_GLOBAL_PREFIX}/unknown`),
 		checkReadiness: () => http().get(healthRoute),
 		checkLiveness: ({ requestId }: { readonly requestId?: string } = {}) =>
 			requestId === undefined

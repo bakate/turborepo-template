@@ -30,7 +30,7 @@ export class CreateTodoUseCase {
 			now: this.clock.now(),
 		});
 
-		await this.todoRepository.save({ todo });
+		await this.todoRepository.add({ todo });
 
 		return todo;
 	}

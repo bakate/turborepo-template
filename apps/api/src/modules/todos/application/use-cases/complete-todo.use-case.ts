@@ -1,4 +1,7 @@
-import type { TodoRepository } from "#src/modules/todos/application/ports/todo-repository.port";
+import type {
+	TodoConcurrentModificationError,
+	TodoRepository,
+} from "#src/modules/todos/application/ports/todo-repository.port";
 import type {
 	Todo,
 	TodoAlreadyCompletedError,
@@ -10,6 +13,7 @@ export const TODO_NOT_FOUND = "TODO_NOT_FOUND";
 
 export type CompleteTodoError =
 	| TodoAlreadyCompletedError
+	| TodoConcurrentModificationError
 	| {
 			readonly code: typeof TODO_NOT_FOUND;
 			readonly message: string;
@@ -49,8 +53,8 @@ export class CompleteTodoUseCase {
 			return result;
 		}
 
-		await this.todoRepository.save({ todo: result.value });
+		const update = await this.todoRepository.update({ todo: result.value });
 
-		return result;
+		return update.success ? result : update;
 	}
 }

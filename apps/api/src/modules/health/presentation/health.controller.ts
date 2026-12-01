@@ -1,9 +1,4 @@
-import {
-	Controller,
-	Get,
-	Inject,
-	ServiceUnavailableException,
-} from "@nestjs/common";
+import { Controller, Get, HttpStatus, Inject } from "@nestjs/common";
 import {
 	ApiOkResponse,
 	ApiOperation,
@@ -13,8 +8,13 @@ import {
 import type { Pool } from "pg";
 
 import { DATABASE_POOL } from "#src/shared/infrastructure/database/database.module";
-import { createApiErrorBody } from "#src/shared/presentation/api-error";
 import { HEALTH_CONTROLLER_PATH } from "#src/shared/presentation/api-routes";
+import {
+	PROBLEM_JSON_MEDIA_TYPE,
+	ProblemDetailsException,
+	problemDetailsOpenApiSchema,
+	serverProblems,
+} from "#src/shared/presentation/problem-details";
 
 type HealthResponse = {
 	readonly status: "ok";
@@ -50,7 +50,17 @@ export class HealthController {
 		summary: "Readiness: the API can serve traffic (database reachable)",
 	})
 	@ApiOkResponse({ description: "Ready.", schema: healthResponseSchema })
-	@ApiServiceUnavailableResponse({ description: "The database is down." })
+	@ApiServiceUnavailableResponse({
+		description: "The database is down.",
+		content: {
+			[PROBLEM_JSON_MEDIA_TYPE]: {
+				schema: problemDetailsOpenApiSchema({
+					types: [serverProblems.unavailable.type],
+					status: HttpStatus.SERVICE_UNAVAILABLE,
+				}),
+			},
+		},
+	})
 	async check(): Promise<HealthResponse> {
 		if (this.pool === null) {
 			return { status: "ok", database: "disabled" };
@@ -59,12 +69,11 @@ export class HealthController {
 		try {
 			await this.pool.query("SELECT 1");
 		} catch {
-			throw new ServiceUnavailableException(
-				createApiErrorBody({
-					code: "SERVICE_UNAVAILABLE",
-					message: "Database is unreachable.",
-				}),
-			);
+			throw new ProblemDetailsException({
+				...serverProblems.unavailable,
+				status: HttpStatus.SERVICE_UNAVAILABLE,
+				detail: "The database is unreachable.",
+			});
 		}
 
 		return { status: "ok", database: "up" };

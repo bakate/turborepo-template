@@ -14,6 +14,8 @@ export type TodoProperties = {
 	readonly completed: boolean;
 	readonly createdAt: Date;
 	readonly updatedAt: Date | null;
+	/** The stored version this todo was read at; only a repository moves it. */
+	readonly version: number;
 };
 
 export class Todo {
@@ -34,6 +36,7 @@ export class Todo {
 			completed: false,
 			createdAt: now,
 			updatedAt: null,
+			version: 1,
 		});
 	}
 
@@ -84,5 +87,9 @@ export class Todo {
 		const { updatedAt } = this.properties;
 
 		return updatedAt === null ? null : new Date(updatedAt);
+	}
+
+	get version(): number {
+		return this.properties.version;
 	}
 }
