@@ -7,20 +7,18 @@ import {
 	varchar,
 } from "drizzle-orm/pg-core";
 
+import { TODO_TITLE_MAX_LENGTH } from "#src/modules/todos/domain/todo-title";
+
 export const todosTable = pgTable(
 	"todos",
 	{
 		id: uuid("id").primaryKey(),
-		title: varchar("title", { length: 120 }).notNull(),
+		title: varchar("title", { length: TODO_TITLE_MAX_LENGTH }).notNull(),
 		completed: boolean("completed").notNull().default(false),
 		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true }),
 	},
-	(table) => [
-		// The list endpoint sorts by created_at DESC: without this index,
-		// PostgreSQL sorts the whole table on every page.
-		index("todos_created_at_idx").on(table.createdAt.desc()),
-	],
+	(table) => [index("todos_created_at_idx").on(table.createdAt.desc())],
 );
 
 export type TodoRow = typeof todosTable.$inferSelect;

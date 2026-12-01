@@ -11,6 +11,8 @@ const testDatabaseUrl =
 	process.env.TEST_DATABASE_URL ?? dotEnv.TEST_DATABASE_URL ?? "";
 
 export default defineConfig({
+	// Vite's defaults swap `development` for `production` under NODE_ENV=production, and `#src/*` would then load a stale `dist/`.
+	ssr: { resolve: { conditions: ["development"] } },
 	test: {
 		environment: "node",
 		globals: true,

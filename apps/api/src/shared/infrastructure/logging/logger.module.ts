@@ -1,35 +1,37 @@
-import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ConfigService } from "@nestjs/config";
 import { LoggerModule as PinoLoggerModule } from "nestjs-pino";
 
-const requestIdHeader = "x-request-id";
-// The header comes from the caller and lands in every log line: bound its length and charset to block log injection.
-const safeRequestIdPattern = /^[A-Za-z0-9._-]{1,128}$/;
+import type { AppConfigService } from "#src/config/app.config";
+import {
+	API_GLOBAL_PREFIX,
+	HEALTH_CONTROLLER_PATH,
+} from "#src/shared/presentation/api-routes";
+import { REQUEST_ID_HEADER, resolveRequestId } from "./request-id";
+
+const healthRoutePrefix = `/${API_GLOBAL_PREFIX}/${HEALTH_CONTROLLER_PATH}`;
 
 export const LoggerModule = PinoLoggerModule.forRootAsync({
 	inject: [ConfigService],
-	useFactory: (configService: ConfigService) => {
-		const isProduction = configService.get("NODE_ENV") === "production";
+	useFactory: (configService: AppConfigService) => {
+		const isProduction =
+			configService.get("NODE_ENV", { infer: true }) === "production";
 
 		return {
 			pinoHttp: {
-				level: configService.getOrThrow<string>("LOG_LEVEL"),
+				level: configService.get("LOG_LEVEL", { infer: true }),
 				genReqId: (request: IncomingMessage, response: ServerResponse) => {
-					const incoming = request.headers[requestIdHeader];
-					const requestId =
-						typeof incoming === "string" && safeRequestIdPattern.test(incoming)
-							? incoming
-							: randomUUID();
+					const requestId = resolveRequestId(
+						request.headers[REQUEST_ID_HEADER],
+					);
 
-					response.setHeader(requestIdHeader, requestId);
+					response.setHeader(REQUEST_ID_HEADER, requestId);
 					return requestId;
 				},
 				customProps: (request: IncomingMessage) => ({
 					requestId: request.id,
 				}),
-				// Keep one short line per request: no headers (they may hold
-				// tokens or cookies, and they bloat the logs).
+				// Headers may carry tokens or cookies: log the method, URL and status only.
 				serializers: {
 					req: (request: { method: string; url: string }) => ({
 						method: request.method,
@@ -41,9 +43,8 @@ export const LoggerModule = PinoLoggerModule.forRootAsync({
 				},
 				autoLogging: {
 					ignore: (request: IncomingMessage) =>
-						request.url?.startsWith("/api/health") ?? false,
+						request.url?.startsWith(healthRoutePrefix) ?? false,
 				},
-				// Raw JSON in production (for the log platform), readable in dev.
 				...(isProduction
 					? {}
 					: {

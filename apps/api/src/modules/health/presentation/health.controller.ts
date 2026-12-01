@@ -12,8 +12,9 @@ import {
 } from "@nestjs/swagger";
 import type { Pool } from "pg";
 
-import { DATABASE_POOL } from "../../../shared/infrastructure/database/database.module";
-import { createApiErrorBody } from "../../../shared/presentation/api-error";
+import { DATABASE_POOL } from "#src/shared/infrastructure/database/database.module";
+import { createApiErrorBody } from "#src/shared/presentation/api-error";
+import { HEALTH_CONTROLLER_PATH } from "#src/shared/presentation/api-routes";
 
 type HealthResponse = {
 	readonly status: "ok";
@@ -33,7 +34,7 @@ const healthResponseSchema: Extract<
 };
 
 @ApiTags("Health")
-@Controller("health")
+@Controller(HEALTH_CONTROLLER_PATH)
 export class HealthController {
 	constructor(@Inject(DATABASE_POOL) private readonly pool: Pool | null) {}
 

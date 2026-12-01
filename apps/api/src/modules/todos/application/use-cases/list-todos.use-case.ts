@@ -1,14 +1,25 @@
-import type { Todo } from "../../domain/todo";
-import type { TodoPage, TodoRepository } from "../ports/todo-repository.port";
-
-type ListTodosQuery = {
-	readonly page: TodoPage;
-};
+import type {
+	TodoPage,
+	TodoRepository,
+} from "#src/modules/todos/application/ports/todo-repository.port";
+import type { Todo } from "#src/modules/todos/domain/todo";
 
 export class ListTodosUseCase {
-	constructor(private readonly todoRepository: TodoRepository) {}
+	private readonly todoRepository: TodoRepository;
 
-	async execute({ page }: ListTodosQuery): Promise<readonly Todo[]> {
+	constructor({
+		todoRepository,
+	}: {
+		readonly todoRepository: TodoRepository;
+	}) {
+		this.todoRepository = todoRepository;
+	}
+
+	async execute({
+		page,
+	}: {
+		readonly page: TodoPage;
+	}): Promise<readonly Todo[]> {
 		return this.todoRepository.findAll({ page });
 	}
 }

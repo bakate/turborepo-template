@@ -3,10 +3,14 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
-import { validateAppConfig } from "../config/app.config";
-import { DatabaseModule } from "../shared/infrastructure/database/database.module";
-import { LoggerModule } from "../shared/infrastructure/logging/logger.module";
-import { HttpExceptionFilter } from "../shared/presentation/http-exception.filter";
+import {
+	type AppConfigService,
+	validateAppConfig,
+} from "#src/config/app.config";
+import { DatabaseModule } from "#src/shared/infrastructure/database/database.module";
+import { LoggerModule } from "#src/shared/infrastructure/logging/logger.module";
+import { SharedModule } from "#src/shared/infrastructure/shared.module";
+import { HttpExceptionFilter } from "#src/shared/presentation/http-exception.filter";
 import { HealthController } from "./health/presentation/health.controller";
 import { TodosModule } from "./todos/todos.module";
 
@@ -16,18 +20,18 @@ const FEATURES_MODULES = [TodosModule];
 	imports: [
 		ConfigModule.forRoot({
 			isGlobal: true,
-			// Tests get their configuration from vitest, never from a local .env.
 			ignoreEnvFile: process.env.NODE_ENV === "test",
 			validate: validateAppConfig,
 		}),
 		LoggerModule,
+		SharedModule,
 		DatabaseModule,
 		ThrottlerModule.forRootAsync({
 			inject: [ConfigService],
-			useFactory: (configService: ConfigService) => [
+			useFactory: (configService: AppConfigService) => [
 				{
-					ttl: configService.getOrThrow<number>("API_RATE_LIMIT_TTL_MS"),
-					limit: configService.getOrThrow<number>("API_RATE_LIMIT_LIMIT"),
+					ttl: configService.get("API_RATE_LIMIT_TTL_MS", { infer: true }),
+					limit: configService.get("API_RATE_LIMIT_LIMIT", { infer: true }),
 				},
 			],
 		}),

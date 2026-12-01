@@ -22,8 +22,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 		const statusCode = getStatusCode({ exception });
 		const errorBody = getErrorBody({ exception, statusCode });
 
-		// 5xx are bugs or outages: keep the stack trace in the logs, never in
-		// the response body.
+		// The stack trace goes to the logs only, never to the response body.
 		if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
 			this.logger.error(
 				exception instanceof Error ? exception.message : String(exception),

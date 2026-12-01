@@ -3,30 +3,30 @@ import { ConfigService } from "@nestjs/config";
 import helmet from "helmet";
 import { Logger } from "nestjs-pino";
 
+import type { AppConfigService } from "./config/app.config";
 import { setupApiDocumentation } from "./shared/presentation/api-documentation";
+import { API_GLOBAL_PREFIX } from "./shared/presentation/api-routes";
 
-/**
- * Everything main.ts applies to the Nest app, shared with the e2e tests so
- * they exercise the exact same HTTP pipeline as production.
- */
 export function configureApp({
 	app,
 }: {
 	readonly app: INestApplication;
 }): void {
-	const configService = app.get(ConfigService);
+	const configService: AppConfigService = app.get(ConfigService);
 
 	app.useLogger(app.get(Logger));
 	app.use(helmet());
-	app.setGlobalPrefix("api");
+	app.setGlobalPrefix(API_GLOBAL_PREFIX);
 	app.enableShutdownHooks();
-	setupApiDocumentation({ app });
+	setupApiDocumentation({
+		app,
+		isProduction:
+			configService.get("NODE_ENV", { infer: true }) === "production",
+	});
 
-	const allowedOrigin = configService.get<string>("CORS_ORIGIN");
+	const allowedOrigin = configService.get("CORS_ORIGIN", { infer: true });
 
-	if (allowedOrigin !== undefined && allowedOrigin.length > 0) {
-		app.enableCors({
-			origin: allowedOrigin,
-		});
+	if (allowedOrigin !== undefined) {
+		app.enableCors({ origin: allowedOrigin });
 	}
 }
