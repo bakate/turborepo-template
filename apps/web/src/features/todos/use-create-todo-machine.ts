@@ -6,9 +6,9 @@ import { TodoHttpGateway } from "./infrastructure/http/todo-http-gateway";
 const todoGateway = new TodoHttpGateway();
 
 export function useCreateTodoMachine() {
-	return useMachine(createTodoMachine, {
-		input: {
-			todoGateway,
-		},
-	});
+  return useMachine(createTodoMachine, {
+    input: {
+      todoGateway,
+    },
+  });
 }

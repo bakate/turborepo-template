@@ -4,8 +4,8 @@ import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import {
-	type AppConfigService,
-	validateAppConfig,
+  type AppConfigService,
+  validateAppConfig,
 } from "#src/config/app.config";
 import { DatabaseModule } from "#src/shared/infrastructure/database/database.module";
 import { LoggerModule } from "#src/shared/infrastructure/logging/logger.module";
@@ -17,36 +17,36 @@ import { TodosModule } from "./todos/todos.module";
 const FEATURES_MODULES = [TodosModule];
 
 @Module({
-	imports: [
-		ConfigModule.forRoot({
-			isGlobal: true,
-			ignoreEnvFile: process.env.NODE_ENV === "test",
-			validate: validateAppConfig,
-		}),
-		LoggerModule,
-		SharedModule,
-		DatabaseModule,
-		ThrottlerModule.forRootAsync({
-			inject: [ConfigService],
-			useFactory: (configService: AppConfigService) => [
-				{
-					ttl: configService.get("API_RATE_LIMIT_TTL_MS", { infer: true }),
-					limit: configService.get("API_RATE_LIMIT_LIMIT", { infer: true }),
-				},
-			],
-		}),
-		...FEATURES_MODULES,
-	],
-	controllers: [HealthController],
-	providers: [
-		{
-			provide: APP_FILTER,
-			useClass: HttpExceptionFilter,
-		},
-		{
-			provide: APP_GUARD,
-			useClass: ThrottlerGuard,
-		},
-	],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      ignoreEnvFile: process.env.NODE_ENV === "test",
+      validate: validateAppConfig,
+    }),
+    LoggerModule,
+    SharedModule,
+    DatabaseModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: AppConfigService) => [
+        {
+          ttl: configService.get("API_RATE_LIMIT_TTL_MS", { infer: true }),
+          limit: configService.get("API_RATE_LIMIT_LIMIT", { infer: true }),
+        },
+      ],
+    }),
+    ...FEATURES_MODULES,
+  ],
+  controllers: [HealthController],
+  providers: [
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

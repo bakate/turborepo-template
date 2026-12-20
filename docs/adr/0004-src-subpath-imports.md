@@ -22,6 +22,8 @@ the built server unless a rewriting tool ran after every build.
   (`ssr.resolve.conditions`) and drizzle-kit
   (`NODE_OPTIONS=--conditions=development`).
 - `node dist` passes no condition and resolves to `dist/`.
+- `tsconfig.json` sets `"module": "Node20"`: NestJS 12 ships ESM only, and
+  this mode lets the CommonJS build `require()` it, as Node 26 does natively.
 - Only imports that leave their directory use the alias; `./` imports stay
   relative. No barrel `index.ts`.
 

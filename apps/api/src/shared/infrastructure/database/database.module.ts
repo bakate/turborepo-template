@@ -1,9 +1,9 @@
 import {
-	Global,
-	Inject,
-	Logger,
-	Module,
-	type OnApplicationShutdown,
+  Global,
+  Inject,
+  Logger,
+  Module,
+  type OnApplicationShutdown,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -19,39 +19,39 @@ export const DATABASE = Symbol("DATABASE");
 
 @Global()
 @Module({
-	providers: [
-		{
-			provide: DATABASE_POOL,
-			inject: [ConfigService],
-			useFactory: (configService: AppConfigService): Pool | null => {
-				if (configService.get("PERSISTENCE", { infer: true }) === "memory") {
-					new Logger("Database").log(
-						"PERSISTENCE=memory: using in-memory repositories.",
-					);
-					return null;
-				}
+  providers: [
+    {
+      provide: DATABASE_POOL,
+      inject: [ConfigService],
+      useFactory: (configService: AppConfigService): Pool | null => {
+        if (configService.get("PERSISTENCE", { infer: true }) === "memory") {
+          new Logger("Database").log(
+            "PERSISTENCE=memory: using in-memory repositories.",
+          );
+          return null;
+        }
 
-				return new Pool({
-					connectionString: configService.getOrThrow("DATABASE_URL", {
-						infer: true,
-					}),
-					max: configService.get("DATABASE_POOL_MAX", { infer: true }),
-				});
-			},
-		},
-		{
-			provide: DATABASE,
-			inject: [DATABASE_POOL],
-			useFactory: (pool: Pool | null): Database | null =>
-				pool === null ? null : drizzle(pool, { schema }),
-		},
-	],
-	exports: [DATABASE, DATABASE_POOL],
+        return new Pool({
+          connectionString: configService.getOrThrow("DATABASE_URL", {
+            infer: true,
+          }),
+          max: configService.get("DATABASE_POOL_MAX", { infer: true }),
+        });
+      },
+    },
+    {
+      provide: DATABASE,
+      inject: [DATABASE_POOL],
+      useFactory: (pool: Pool | null): Database | null =>
+        pool === null ? null : drizzle(pool, { schema }),
+    },
+  ],
+  exports: [DATABASE, DATABASE_POOL],
 })
 export class DatabaseModule implements OnApplicationShutdown {
-	constructor(@Inject(DATABASE_POOL) private readonly pool: Pool | null) {}
+  constructor(@Inject(DATABASE_POOL) private readonly pool: Pool | null) {}
 
-	async onApplicationShutdown(): Promise<void> {
-		await this.pool?.end();
-	}
+  async onApplicationShutdown(): Promise<void> {
+    await this.pool?.end();
+  }
 }

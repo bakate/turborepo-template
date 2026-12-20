@@ -8,27 +8,27 @@ import { loadEnvFile } from "#src/config/load-env-file";
 loadEnvFile();
 
 async function runMigrations(): Promise<void> {
-	const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL;
 
-	if (connectionString === undefined || connectionString.length === 0) {
-		throw new Error("DATABASE_URL is required to run migrations.");
-	}
+  if (connectionString === undefined || connectionString.length === 0) {
+    throw new Error("DATABASE_URL is required to run migrations.");
+  }
 
-	const pool = new Pool({ connectionString, max: 1 });
+  const pool = new Pool({ connectionString, max: 1 });
 
-	try {
-		await migrate(drizzle(pool), {
-			migrationsFolder: resolve(__dirname, "../../../../drizzle"),
-		});
-		process.stdout.write("Migrations applied.\n");
-	} finally {
-		await pool.end();
-	}
+  try {
+    await migrate(drizzle(pool), {
+      migrationsFolder: resolve(__dirname, "../../../../drizzle"),
+    });
+    process.stdout.write("Migrations applied.\n");
+  } finally {
+    await pool.end();
+  }
 }
 
 void runMigrations().catch((error: unknown) => {
-	const message = error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : String(error);
 
-	process.stderr.write(`Migration failed: ${message}\n`);
-	process.exitCode = 1;
+  process.stderr.write(`Migration failed: ${message}\n`);
+  process.exitCode = 1;
 });

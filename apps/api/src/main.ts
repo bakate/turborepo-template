@@ -10,16 +10,16 @@ import { AppModule } from "./modules/app.module";
 import { API_GLOBAL_PREFIX } from "./shared/presentation/api-routes";
 
 async function bootstrap(): Promise<void> {
-	const app = await NestFactory.create(AppModule, { bufferLogs: true });
-	const configService: AppConfigService = app.get(ConfigService);
-	const port = configService.get("PORT", { infer: true });
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const configService: AppConfigService = app.get(ConfigService);
+  const port = configService.get("PORT", { infer: true });
 
-	configureApp({ app });
-	await app.listen(port);
+  configureApp({ app });
+  await app.listen(port);
 
-	app
-		.get(Logger)
-		.log(`API listening on http://localhost:${port}/${API_GLOBAL_PREFIX}`);
+  app
+    .get(Logger)
+    .log(`API listening on http://localhost:${port}/${API_GLOBAL_PREFIX}`);
 }
 
 void bootstrap();

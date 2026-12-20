@@ -11,13 +11,8 @@ allowBuilds:
   esbuild: true
   "@biomejs/biome": true
 
-# TypeScript 7 is accepted where a peer range stops at 6 (ADR 0012).
-peerDependencyRules:
-  allowedVersions:
-    "@nestjs/swagger>typescript": "7"
-
 catalog:
-  typescript: 7.1.2
+  typescript: 6.0.3
   zod: 4.6.7
   "@biomejs/biome": ^2.6.11
   vite: ^8.4.4
