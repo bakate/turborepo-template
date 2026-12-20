@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
 
       # Before Node: setup-node's pnpm cache needs the pnpm binary. The version
-      # comes from `packageManager`; Node 26 no longer ships Corepack.
+      # comes from `packageManager`, so Corepack is not needed.
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
