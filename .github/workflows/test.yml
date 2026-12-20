@@ -19,7 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18.7-alpine
+        # Docker Hub's official image, from AWS's public mirror: Docker Hub rate-limits the
+        # anonymous pulls of GitHub's shared runners (429 Too Many Requests).
+        image: public.ecr.aws/docker/library/postgres:18.7-alpine
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -35,23 +37,22 @@ jobs:
       TEST_DATABASE_URL: postgres://app:app@localhost:5432/app_test
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: ".nvmrc"
-          # Remove pnpm cache here because pnpm isn't installed yet
-
-      - name: Enable Corepack
-        run: corepack enable
-
+      # Before Node: setup-node's pnpm cache needs the pnpm binary. The version
+      # comes from `packageManager`; Node 26 no longer ships Corepack.
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
