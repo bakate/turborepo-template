@@ -8,25 +8,25 @@ import { setupApiDocumentation } from "./shared/presentation/api-documentation";
 import { API_GLOBAL_PREFIX } from "./shared/presentation/api-routes";
 
 export function configureApp({
-	app,
+  app,
 }: {
-	readonly app: INestApplication;
+  readonly app: INestApplication;
 }): void {
-	const configService: AppConfigService = app.get(ConfigService);
+  const configService: AppConfigService = app.get(ConfigService);
 
-	app.useLogger(app.get(Logger));
-	app.use(helmet());
-	app.setGlobalPrefix(API_GLOBAL_PREFIX);
-	app.enableShutdownHooks();
-	setupApiDocumentation({
-		app,
-		isProduction:
-			configService.get("NODE_ENV", { infer: true }) === "production",
-	});
+  app.useLogger(app.get(Logger));
+  app.use(helmet());
+  app.setGlobalPrefix(API_GLOBAL_PREFIX);
+  app.enableShutdownHooks();
+  setupApiDocumentation({
+    app,
+    isProduction:
+      configService.get("NODE_ENV", { infer: true }) === "production",
+  });
 
-	const allowedOrigin = configService.get("CORS_ORIGIN", { infer: true });
+  const allowedOrigin = configService.get("CORS_ORIGIN", { infer: true });
 
-	if (allowedOrigin !== undefined) {
-		app.enableCors({ origin: allowedOrigin });
-	}
+  if (allowedOrigin !== undefined) {
+    app.enableCors({ origin: allowedOrigin });
+  }
 }
