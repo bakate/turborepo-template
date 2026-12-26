@@ -8,6 +8,7 @@ import { loadEnvFile } from "#src/config/load-env-file";
 loadEnvFile();
 
 async function runMigrations(): Promise<void> {
+  // biome-ignore lint/style/noProcessEnv: a release script that runs without Nest, so without AppConfig.
   const connectionString = process.env.DATABASE_URL;
 
   if (connectionString === undefined || connectionString.length === 0) {

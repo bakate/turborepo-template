@@ -1,0 +1,8 @@
+language js
+
+JsModuleSource() as $source where {
+  $filename <: r".*/src/modules/([^/]+)/.*"($own_module),
+  $source <: r"[\"']#src/modules/([^/]+)/.*"($imported_module),
+  $own_module <: not $imported_module,
+  register_diagnostic(span=$source, message="A module does not import another one: declare a port here and bind it to the other module in the `*.module.ts` file (ADR 0013).")
+}

@@ -46,6 +46,7 @@ export function setupApiDocumentation({
 
   app.use(
     API_DOCUMENTATION_PATH,
+    // biome-ignore lint/complexity/useMaxParams: Express passes middleware arguments by position.
     (_request: unknown, response: DocumentationResponse, next: () => void) => {
       response.setHeader("Content-Security-Policy", contentSecurityPolicy);
       next();
