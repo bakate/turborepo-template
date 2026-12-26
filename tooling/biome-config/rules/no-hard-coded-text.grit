@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsxAttribute(name=$name, initializer=$text) where {
+    $name <: r"(?:label|placeholder|title|alt|description|error|aria-label|aria-description)"
+  },
+  JsxExpressionChild() as $text
+} where {
+  $text <: r"=?\s*\{?\s*[\"'`][^\"'`$][^\"'`]*[\"'`]\s*\}?",
+  register_diagnostic(span=$text, message="Read this text from the catalogue `apps/web/src/shared/messages/en.json`, or through the i18n library of the project (ADR 0015).")
+}

@@ -32,12 +32,11 @@ describe("createTodoMachine", () => {
     );
 
     expect(snapshot.context.createdTodo?.title).toBe(todoTitle);
-    expect(snapshot.context.errorMessage).toBeNull();
+    expect(snapshot.context.errorCode).toBeNull();
     actor.stop();
   });
 
-  it("Given an unavailable gateway, when a todo is created, then its error message is shown", async () => {
-    const errorMessage = faker.lorem.sentence();
+  it("Given an unavailable gateway, when a todo is created, then the unavailable API is reported", async () => {
     const actor = createActor(createTodoMachine, {
       input: {
         todoGateway: {
@@ -47,10 +46,7 @@ describe("createTodoMachine", () => {
           async createTodo() {
             return {
               success: false,
-              error: {
-                code: "TODO_GATEWAY_UNAVAILABLE",
-                message: errorMessage,
-              },
+              error: { code: "TODO_GATEWAY_UNAVAILABLE" },
             };
           },
         },
@@ -65,7 +61,7 @@ describe("createTodoMachine", () => {
 
     const snapshot = await waitFor(actor, (state) => state.matches("failed"));
 
-    expect(snapshot.context.errorMessage).toBe(errorMessage);
+    expect(snapshot.context.errorCode).toBe("TODO_GATEWAY_UNAVAILABLE");
     actor.stop();
   });
 });

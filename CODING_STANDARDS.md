@@ -121,13 +121,15 @@ not what it observes.
 - Each scenario goes red when the behaviour it names breaks. Check it once
   by breaking the code.
 - Screen tests query by role and import expected texts from the messages
-  module.
+  catalogue.
 - A pull request tests one seam, in one test file, unless its criteria
   need two.
 
 ## UI
 
-- Every user-facing text lives in the messages module.
+- Every user-facing text lives in the catalogue
+  `apps/web/src/shared/messages/en.json`, grouped by feature, and only the UI
+  reads it. Everything else returns a `code` (ADR 0015).
 - Dates, prices and rates are displayed through the shared `Intl` formatters
   of `apps/web/src/shared/formatters.ts`, in the reader's locale. A new kind
   of value adds its formatter there.

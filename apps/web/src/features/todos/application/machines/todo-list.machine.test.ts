@@ -37,18 +37,14 @@ describe("todoListMachine", () => {
     actor.stop();
   });
 
-  it("Given an unavailable gateway, when todos are loaded, then its error message is shown", async () => {
-    const errorMessage = faker.lorem.sentence();
+  it("Given an unavailable gateway, when todos are loaded, then the unavailable API is reported", async () => {
     const actor = createActor(todoListMachine, {
       input: {
         todoGateway: {
           async listTodos() {
             return {
               success: false,
-              error: {
-                code: "TODO_GATEWAY_UNAVAILABLE",
-                message: errorMessage,
-              },
+              error: { code: "TODO_GATEWAY_UNAVAILABLE" },
             };
           },
           async createTodo({ title }) {
@@ -66,7 +62,7 @@ describe("todoListMachine", () => {
 
     const snapshot = await waitFor(actor, (state) => state.matches("failed"));
 
-    expect(snapshot.context.errorMessage).toBe(errorMessage);
+    expect(snapshot.context.errorCode).toBe("TODO_GATEWAY_UNAVAILABLE");
     actor.stop();
   });
 
@@ -81,10 +77,7 @@ describe("todoListMachine", () => {
               ? { success: true, todos: [todo] }
               : {
                   success: false,
-                  error: {
-                    code: "TODO_GATEWAY_UNAVAILABLE",
-                    message: faker.lorem.sentence(),
-                  },
+                  error: { code: "TODO_GATEWAY_UNAVAILABLE" },
                 };
           },
           async createTodo() {
@@ -104,7 +97,7 @@ describe("todoListMachine", () => {
       timeout: 500,
     });
     expect(snapshot.context.todos).toEqual([todo]);
-    expect(snapshot.context.errorMessage).toBeNull();
+    expect(snapshot.context.errorCode).toBeNull();
     actor.stop();
   });
 });

@@ -50,6 +50,14 @@ describe("Architecture rules: refused code", () => {
     [webMachineFile, "@mantine/core", "ADR 0002"],
     [webMachineFile, "#src/features/todos/infrastructure/x", "ADR 0002"],
     [webGatewayFile, "#src/features/billing/domain/invoice", "ADR 0013"],
+    [webDomainFile, "vue", "ADR 0002"],
+    [webDomainFile, "@angular/core", "ADR 0002"],
+    [webMachineFile, "vue", "ADR 0002"],
+    [webMachineFile, "@xstate/vue", "ADR 0002"],
+    [webMachineFile, "@angular/core", "ADR 0002"],
+    [webDomainFile, "#src/shared/messages/en.json", "ADR 0015"],
+    [webMachineFile, "#src/shared/messages/en.json", "ADR 0015"],
+    [webGatewayFile, "#src/shared/messages/en.json", "ADR 0015"],
   ])(
     "Given %s, when it imports %s, then it is refused with %s",
     (path, source, adr) => {
@@ -97,6 +105,15 @@ describe("Architecture rules: refused code", () => {
     [webViewFile, 'export const x = date.toLocaleString("en");', "Intl"],
     [webViewFile, "export const x = date?.toLocaleDateString();", "Intl"],
     [webViewFile, "export const x = date.toLocaleTimeString();", "Intl"],
+    [webViewFile, "export const x = <p>Load todos</p>;", "noJsxLiterals"],
+    [webViewFile, 'export const x = <p>{"Load todos"}</p>;', "ADR 0015"],
+    [
+      webViewFile,
+      'export const x = <input placeholder="Title" />;',
+      "messages",
+    ],
+    [webViewFile, 'export const x = <input aria-label="Title" />;', "ADR 0015"],
+    [webViewFile, 'export const x = <Field label={"Title"} />;', "ADR 0015"],
     [testFile, 'it("creates a todo", () => {});', "ADR 0011"],
     [testFile, 'it("creates a todo", () => {}, 500);', "ADR 0011"],
     [testFile, 'it.each([1])("creates %s", () => {});', "ADR 0011"],
@@ -125,6 +142,7 @@ describe("Architecture rules: accepted code", () => {
     [presentationFile, "@nestjs/common"],
     [webDomainFile, "zod"],
     [webMachineFile, "xstate"],
+    [webViewFile, "#src/shared/messages/en.json"],
     [webMachineFile, "#src/features/todos/domain/todo"],
     [webGatewayFile, "#src/generated/api/types.gen"],
     [
@@ -151,6 +169,10 @@ describe("Architecture rules: accepted code", () => {
 
   it.each([
     [domainFile, "export const copy = new Date(0);"],
+    [webViewFile, "export const x = <p>{messages.todos.load}</p>;"],
+    [webViewFile, "export const x = <Field label={messages.todos.load} />;"],
+    [webViewFile, 'export const x = <Button type="submit" variant="light" />;'],
+    [webViewFile, 'export const x = <img alt="" />;'],
     [
       "src/shared/formatters.ts",
       "export const x = new Intl.DateTimeFormat().format(0);",

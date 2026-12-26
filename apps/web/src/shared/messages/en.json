@@ -1,0 +1,20 @@
+{
+  "app": {
+    "stack": "React + Mantine",
+    "title": "Frontend template",
+    "description": "This app composes Mantine components and orchestrates data with framework-agnostic application machines.",
+    "rootNotFound": "Application root not found."
+  },
+  "todos": {
+    "titleLabel": "Todo title",
+    "titlePlaceholder": "Ship the frontend application layer",
+    "create": "Create todo",
+    "load": "Load todos",
+    "errors": {
+      "TODO_GATEWAY_UNAVAILABLE": "Todo API is unavailable.",
+      "TODO_GATEWAY_INVALID_RESPONSE": "Todo API returned an invalid response.",
+      "TODO_CREATE_FAILED": "Unable to create todo.",
+      "TODOS_LOAD_FAILED": "Unable to load todos."
+    }
+  }
+}

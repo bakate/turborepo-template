@@ -5,6 +5,7 @@
   "type": "module",
   "imports": {
     "#src/*.tsx": "./src/*.tsx",
+    "#src/*.json": "./src/*.json",
     "#src/*": "./src/*.ts"
   },
   "scripts": {

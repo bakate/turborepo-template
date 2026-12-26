@@ -71,39 +71,27 @@ export class TodoHttpGateway implements TodoGateway {
 function createListTodosUnavailableResult(): ListTodosResult {
   return {
     success: false,
-    error: {
-      code: "TODO_GATEWAY_UNAVAILABLE",
-      message: "Todo API is unavailable.",
-    },
+    error: { code: "TODO_GATEWAY_UNAVAILABLE" },
   };
 }
 
 function createListTodosInvalidResponseResult(): ListTodosResult {
   return {
     success: false,
-    error: {
-      code: "TODO_GATEWAY_INVALID_RESPONSE",
-      message: "Todo API returned an invalid response.",
-    },
+    error: { code: "TODO_GATEWAY_INVALID_RESPONSE" },
   };
 }
 
 function createTodoUnavailableResult(): CreateTodoResult {
   return {
     success: false,
-    error: {
-      code: "TODO_GATEWAY_UNAVAILABLE",
-      message: "Todo API is unavailable.",
-    },
+    error: { code: "TODO_GATEWAY_UNAVAILABLE" },
   };
 }
 
 function createTodoInvalidResponseResult(): CreateTodoResult {
   return {
     success: false,
-    error: {
-      code: "TODO_GATEWAY_INVALID_RESPONSE",
-      message: "Todo API returned an invalid response.",
-    },
+    error: { code: "TODO_GATEWAY_INVALID_RESPONSE" },
   };
 }

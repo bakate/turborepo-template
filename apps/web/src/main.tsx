@@ -19,6 +19,7 @@ import { createRoot } from "react-dom/client";
 import { useCreateTodoMachine } from "./features/todos/use-create-todo-machine";
 import { useTodoListMachine } from "./features/todos/use-todo-list-machine";
 import { formatDateTime } from "./shared/formatters";
+import messages from "./shared/messages/en.json";
 
 const customColor: MantineColorsTuple = [
   "#f6eeff",
@@ -64,8 +65,8 @@ function App() {
   const todos = todoListSnapshot.context.todos;
   const isLoading = todoListSnapshot.hasTag("loading");
   const isSubmitting = createTodoSnapshot.hasTag("submitting");
-  const errorMessage = todoListSnapshot.context.errorMessage;
-  const createTodoErrorMessage = createTodoSnapshot.context.errorMessage;
+  const errorCode = todoListSnapshot.context.errorCode;
+  const createTodoErrorCode = createTodoSnapshot.context.errorCode;
 
   function submitTodo(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,28 +80,25 @@ function App() {
     <MantineProvider theme={theme}>
       <Container py="xl" size="sm">
         <Stack gap="md">
-          <Badge variant="light">React + Mantine</Badge>
-          <Title order={1}>Frontend template</Title>
-          <Text c="dimmed">
-            This app composes Mantine components and orchestrates data with
-            framework-agnostic application machines.
-          </Text>
+          <Badge variant="light">{messages.app.stack}</Badge>
+          <Title order={1}>{messages.app.title}</Title>
+          <Text c="dimmed">{messages.app.description}</Text>
 
           <Card withBorder>
             <form onSubmit={submitTodo}>
               <Stack gap="sm">
                 <TextInput
-                  label="Todo title"
+                  label={messages.todos.titleLabel}
                   onChange={(event) => setTodoTitle(event.currentTarget.value)}
-                  placeholder="Ship the frontend application layer"
+                  placeholder={messages.todos.titlePlaceholder}
                   value={todoTitle}
                 />
                 <Button loading={isSubmitting} type="submit">
-                  Create todo
+                  {messages.todos.create}
                 </Button>
-                {createTodoErrorMessage !== null ? (
+                {createTodoErrorCode !== null ? (
                   <Text c="red" size="sm">
-                    {createTodoErrorMessage}
+                    {messages.todos.errors[createTodoErrorCode]}
                   </Text>
                 ) : null}
               </Stack>
@@ -114,11 +112,11 @@ function App() {
                 onClick={() => sendTodoListEvent({ type: "TODOS.LOAD" })}
                 variant="light"
               >
-                Load todos
+                {messages.todos.load}
               </Button>
-              {errorMessage !== null ? (
+              {errorCode !== null ? (
                 <Text c="red" size="sm">
-                  {errorMessage}
+                  {messages.todos.errors[errorCode]}
                 </Text>
               ) : null}
             </Stack>
@@ -149,7 +147,7 @@ function App() {
 const rootElement = document.querySelector("#app");
 
 if (rootElement === null) {
-  document.body.textContent = "Application root not found.";
+  document.body.textContent = messages.app.rootNotFound;
 } else {
   createRoot(rootElement).render(
     <StrictMode>

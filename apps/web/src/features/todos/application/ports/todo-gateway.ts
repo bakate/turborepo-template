@@ -2,7 +2,6 @@ import type { Todo } from "#src/features/todos/domain/todo";
 
 export type TodoGatewayError = {
   readonly code: "TODO_GATEWAY_UNAVAILABLE" | "TODO_GATEWAY_INVALID_RESPONSE";
-  readonly message: string;
 };
 
 export type ListTodosResult =
