@@ -18,6 +18,7 @@ import { createRoot } from "react-dom/client";
 
 import { useCreateTodoMachine } from "./features/todos/use-create-todo-machine";
 import { useTodoListMachine } from "./features/todos/use-todo-list-machine";
+import { formatDateTime } from "./shared/formatters";
 
 const customColor: MantineColorsTuple = [
   "#f6eeff",
@@ -128,8 +129,11 @@ function App() {
               {JSON.stringify(
                 todos.map((todo) => ({
                   ...todo,
-                  createdAt: todo.createdAt.toLocaleString(),
-                  updatedAt: todo.updatedAt?.toLocaleString() ?? null,
+                  createdAt: formatDateTime(todo.createdAt),
+                  updatedAt:
+                    todo.updatedAt === null
+                      ? null
+                      : formatDateTime(todo.updatedAt),
                 })),
                 null,
                 2,

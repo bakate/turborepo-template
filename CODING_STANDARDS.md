@@ -127,8 +127,10 @@ not what it observes.
 
 ## UI
 
-- Every user-facing text lives in the messages module. Prices and rates
-  go through the shared `Intl` formatters.
+- Every user-facing text lives in the messages module.
+- Dates, prices and rates are displayed through the shared `Intl` formatters
+  of `apps/web/src/shared/formatters.ts`, in the reader's locale. A new kind
+  of value adds its formatter there.
 - Every style value comes from the theme. A missing token is added to the
   theme.
 - Every control works with the keyboard and shows a visible focus ring.
