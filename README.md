@@ -64,22 +64,22 @@ URLs locales par défaut :
 
 ## Scripts
 
-| Commande | Rôle |
-| :-- | :-- |
-| `pnpm dev` | Lance les tâches de développement via Turborepo |
-| `pnpm build` | Build de toutes les apps et de tous les packages |
-| `pnpm test` | Scénarios unitaires de tout le monorepo |
-| `pnpm test:e2e` | Démarre l'API et la teste en HTTP (en mémoire, ou sur PostgreSQL si `TEST_DATABASE_URL` est défini) |
-| `pnpm test:coverage` | Tests avec couverture, là où elle est configurée |
-| `pnpm db:up` / `pnpm db:down` | Démarre / arrête PostgreSQL (docker-compose) |
-| `pnpm db:generate` | Génère une migration SQL à partir du schéma Drizzle |
-| `pnpm db:migrate` | Applique les migrations en attente sur `DATABASE_URL` |
-| `pnpm check` | Lint et format Biome |
-| `pnpm typecheck` | Vérification des types de tout le monorepo |
-| `pnpm generate:api` | Génère l'OpenAPI JSON et les types de l'API pour le frontend |
-| `pnpm check:api-contract` | Échoue si les artefacts d'API committés sont périmés |
-| `pnpm format` | Formatage Biome |
-| `pnpm clean` | Supprime les artefacts de build et les caches |
+| Commande                      | Rôle                                                                                                |
+| :---------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Lance les tâches de développement via Turborepo                                                     |
+| `pnpm build`                  | Build de toutes les apps et de tous les packages                                                    |
+| `pnpm test`                   | Scénarios unitaires de tout le monorepo                                                             |
+| `pnpm test:e2e`               | Démarre l'API et la teste en HTTP (en mémoire, ou sur PostgreSQL si `TEST_DATABASE_URL` est défini) |
+| `pnpm test:coverage`          | Tests avec couverture, là où elle est configurée                                                    |
+| `pnpm db:up` / `pnpm db:down` | Démarre / arrête PostgreSQL (docker-compose)                                                        |
+| `pnpm db:generate`            | Génère une migration SQL à partir du schéma Drizzle                                                 |
+| `pnpm db:migrate`             | Applique les migrations en attente sur `DATABASE_URL`                                               |
+| `pnpm check`                  | Lint et format Biome                                                                                |
+| `pnpm typecheck`              | Vérification des types de tout le monorepo                                                          |
+| `pnpm generate:api`           | Génère l'OpenAPI JSON et les types de l'API pour le frontend                                        |
+| `pnpm check:api-contract`     | Échoue si les artefacts d'API committés sont périmés                                                |
+| `pnpm format`                 | Formatage Biome                                                                                     |
+| `pnpm clean`                  | Supprime les artefacts de build et les caches                                                       |
 
 Validation recommandée avant un commit :
 
@@ -180,12 +180,12 @@ L'API inclut aujourd'hui :
 
 Endpoints d'exemple :
 
-| Méthode | Chemin | Résultat |
-| :-- | :-- | :-- |
-| `POST` | `/api/todos` | `201`, ou `400 request/invalid` |
-| `GET` | `/api/todos?limit=20&offset=0` | `200`, les plus récentes d'abord |
-| `PATCH` | `/api/todos/:id/complete` | `200`, `404 todo/not-found`, `409 todo/already-completed` ou `todo/concurrent-modification` |
-| `GET` | `/api/health` | `200 {"status":"ok","database":"up"}` ou `503 server/unavailable` |
+| Méthode | Chemin                         | Résultat                                                                                    |
+| :------ | :----------------------------- | :------------------------------------------------------------------------------------------ |
+| `POST`  | `/api/todos`                   | `201`, ou `400 request/invalid`                                                             |
+| `GET`   | `/api/todos?limit=20&offset=0` | `200`, les plus récentes d'abord                                                            |
+| `PATCH` | `/api/todos/:id/complete`      | `200`, `404 todo/not-found`, `409 todo/already-completed` ou `todo/concurrent-modification` |
+| `GET`   | `/api/health`                  | `200 {"status":"ok","database":"up"}` ou `503 server/unavailable`                           |
 
 ### Ajouter un module
 
@@ -234,7 +234,12 @@ Format d'une erreur :
   "status": 400,
   "detail": "One or more fields are invalid.",
   "errors": [
-    { "in": "body", "pointer": "/title", "code": "too_long", "params": { "maximum": 120 } }
+    {
+      "in": "body",
+      "pointer": "/title",
+      "code": "too_long",
+      "params": { "maximum": 120 }
+    }
   ]
 }
 ```
@@ -247,25 +252,25 @@ propre message ; `title` et `detail` sont en anglais, pour le débogage.
 Secrets, lus uniquement depuis l'environnement (`apps/api/.env` en local, le
 coffre à secrets de la plateforme en production), sans valeur par défaut :
 
-| Variable | Rôle |
-| :-- | :-- |
-| `DATABASE_URL` | URL PostgreSQL, obligatoire si `PERSISTENCE=postgres` |
+| Variable            | Rôle                                                       |
+| :------------------ | :--------------------------------------------------------- |
+| `DATABASE_URL`      | URL PostgreSQL, obligatoire si `PERSISTENCE=postgres`      |
 | `TEST_DATABASE_URL` | Base utilisée par `pnpm test:e2e` (ses tables sont vidées) |
 
 Réglages, avec leurs valeurs par défaut dans
 `apps/api/src/config/app.config.ts` ; n'en définissez un que si un
 déploiement a besoin d'une autre valeur :
 
-| Variable | Défaut | Rôle |
-| :-- | :-- | :-- |
-| `NODE_ENV` | `development` | `development`, `test` ou `production` |
-| `PORT` | `3000` | Port HTTP de l'API |
-| `LOG_LEVEL` | `info` | Niveau pino (`debug`, `info`, `warn`, `silent`…) |
-| `PERSISTENCE` | `memory` | `memory` ou `postgres` (obligatoire en production) |
-| `DATABASE_POOL_MAX` | `10` | Nombre maximal de connexions du pool pg |
-| `CORS_ORIGIN` | non défini | Origine CORS autorisée |
-| `API_RATE_LIMIT_TTL_MS` | `60000` | Fenêtre du rate limit, en millisecondes |
-| `API_RATE_LIMIT_LIMIT` | `100` | Nombre maximal de requêtes par fenêtre |
+| Variable                | Défaut        | Rôle                                               |
+| :---------------------- | :------------ | :------------------------------------------------- |
+| `NODE_ENV`              | `development` | `development`, `test` ou `production`              |
+| `PORT`                  | `3000`        | Port HTTP de l'API                                 |
+| `LOG_LEVEL`             | `info`        | Niveau pino (`debug`, `info`, `warn`, `silent`…)   |
+| `PERSISTENCE`           | `memory`      | `memory` ou `postgres` (obligatoire en production) |
+| `DATABASE_POOL_MAX`     | `10`          | Nombre maximal de connexions du pool pg            |
+| `CORS_ORIGIN`           | non défini    | Origine CORS autorisée                             |
+| `API_RATE_LIMIT_TTL_MS` | `60000`       | Fenêtre du rate limit, en millisecondes            |
+| `API_RATE_LIMIT_LIMIT`  | `100`         | Nombre maximal de requêtes par fenêtre             |
 
 ## Architecture frontend
 
@@ -389,10 +394,16 @@ les fichiers `biome.json` de chaque workspace.
 
 ## Hooks Git et CI
 
-Le template inclut Husky, Commitlint et lint-staged.
+| Moment       | Vérification                                          |
+| :----------- | :---------------------------------------------------- |
+| `pre-commit` | Biome sur les fichiers indexés (lint-staged)          |
+| `commit-msg` | Message de commit (Commitlint)                        |
+| `pre-push`   | Typecheck et tests unitaires, avec le cache Turborepo |
+| Pull request | Titre de la PR (Commitlint) et toute la CI            |
 
-Les messages de commit suivent Conventional Commits, avec un sujet en
-minuscules :
+Les messages de commit et les titres de PR suivent Conventional Commits, avec
+un sujet en minuscules. Le scope est facultatif ; les valeurs admises sont
+dans `commitlint.config.js` :
 
 ```txt
 feat(api): add todo deletion
