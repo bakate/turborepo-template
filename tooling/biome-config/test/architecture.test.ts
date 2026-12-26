@@ -14,6 +14,12 @@ const presentationFile =
   "src/modules/todos/presentation/http/todos.controller.ts";
 const testFile = "src/modules/todos/application/todos.test.ts";
 
+const webDomainFile = "src/features/todos/domain/todo.ts";
+const webMachineFile =
+  "src/features/todos/application/machines/todo-list.machine.ts";
+const webGatewayFile =
+  "src/features/todos/infrastructure/http/todo-http-gateway.ts";
+
 const importing = (source: string) => `import { x } from "${source}";\nx();\n`;
 
 describe("Architecture rules: refused code", () => {
@@ -34,6 +40,14 @@ describe("Architecture rules: refused code", () => {
     ["src/shared/result.ts", "#src/modules/todos/domain/todo", "ADR 0013"],
     [domainFile, "#src/modules/billing/domain/invoice", "ADR 0013"],
     [domainFile, "../todo", "ADR 0004"],
+    [webDomainFile, "react", "ADR 0002"],
+    [webDomainFile, "xstate", "ADR 0002"],
+    [webDomainFile, "#src/features/todos/application/ports/x", "ADR 0002"],
+    [webMachineFile, "react", "ADR 0002"],
+    [webMachineFile, "@xstate/react", "ADR 0002"],
+    [webMachineFile, "@mantine/core", "ADR 0002"],
+    [webMachineFile, "#src/features/todos/infrastructure/x", "ADR 0002"],
+    [webGatewayFile, "#src/features/billing/domain/invoice", "ADR 0013"],
   ])(
     "Given %s, when it imports %s, then it is refused with %s",
     (path, source, adr) => {
@@ -60,6 +74,8 @@ describe("Architecture rules: refused code", () => {
     ],
     [presentationFile, "export const x = {} as Todo;", "ADR 0005"],
     [presentationFile, "export const x = <Todo>{};", "ADR 0005"],
+    [webMachineFile, 'export const x = { a: "b" } as Todo;', "ADR 0005"],
+    [webGatewayFile, "export const x = {} as Todo;", "ADR 0005"],
     [testFile, 'it("creates a todo", () => {});', "ADR 0011"],
     [testFile, 'it("creates a todo", () => {}, 500);', "ADR 0011"],
     [testFile, 'it.each([1])("creates %s", () => {});', "ADR 0011"],
@@ -86,6 +102,14 @@ describe("Architecture rules: accepted code", () => {
     [infrastructureFile, "drizzle-orm"],
     [presentationFile, "#src/modules/todos/application/use-cases/x"],
     [presentationFile, "@nestjs/common"],
+    [webDomainFile, "zod"],
+    [webMachineFile, "xstate"],
+    [webMachineFile, "#src/features/todos/domain/todo"],
+    [webGatewayFile, "#src/generated/api/types.gen"],
+    [
+      "src/features/todos/use-todo-list-machine.ts",
+      "#src/features/todos/infrastructure/http/todo-http-gateway",
+    ],
     [
       "src/modules/todos/todos.module.ts",
       "#src/modules/billing/infrastructure/x",
@@ -107,6 +131,7 @@ describe("Architecture rules: accepted code", () => {
   it.each([
     [domainFile, "export const copy = new Date(0);"],
     [infrastructureFile, "throw new Error();"],
+    [webMachineFile, "export const x = {} as Todo;"],
     [presentationFile, 'export const x = { a: "b" } as const;'],
     [
       presentationFile,

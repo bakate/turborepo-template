@@ -19,3 +19,4 @@ its replacement. A new record takes the next number and a line below.
 | 0011 | [Tests are behaviour scenarios through a system under test](0011-behaviour-scenarios.md)                        |
 | 0012 | [Rules a tool can check live in the tool, not in prose](0012-checkable-rules-live-in-tools.md)                  |
 | 0013 | [A module does not import another module](0013-modules-do-not-import-each-other.md)                             |
+| 0014 | [The web app follows the same architecture rules as the API](0014-web-follows-the-api-architecture.md)          |

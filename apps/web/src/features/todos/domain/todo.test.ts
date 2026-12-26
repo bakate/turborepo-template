@@ -1,10 +1,10 @@
 import { faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
-import { parseTodo } from "./todo";
+import { todoSchema } from "./todo";
 
 describe("Todo schema", () => {
-  it("should decode a valid todo", () => {
+  it("Given a valid todo, when it is parsed, then its title is kept", () => {
     const todoTitle = faker.lorem.words({ min: 2, max: 5 });
     const validTodo = {
       id: faker.string.uuid(),
@@ -14,24 +14,18 @@ describe("Todo schema", () => {
       updatedAt: null,
     };
 
-    const result = parseTodo({ input: validTodo });
+    const result = todoSchema.safeParse(validTodo);
 
-    expect(result.success).toBe(true);
-
-    if (!result.success) {
-      return;
-    }
-
-    expect(result.todo.title).toBe(todoTitle);
+    expect(result.data?.title).toBe(todoTitle);
   });
 
-  it("should fail on invalid data", () => {
+  it("Given an invalid id and an empty title, when the todo is parsed, then it is refused", () => {
     const invalidTodo = {
       id: "not-a-uuid",
       title: "",
     };
 
-    const result = parseTodo({ input: invalidTodo });
+    const result = todoSchema.safeParse(invalidTodo);
 
     expect(result.success).toBe(false);
   });
