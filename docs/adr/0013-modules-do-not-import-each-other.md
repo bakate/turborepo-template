@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-26
-- PR: #9
+- PR: #10
 
 ## Context
 
