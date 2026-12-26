@@ -97,6 +97,15 @@ describe("Architecture rules: refused code", () => {
     [webViewFile, 'export const x = date.toLocaleString("en");', "Intl"],
     [webViewFile, "export const x = date?.toLocaleDateString();", "Intl"],
     [webViewFile, "export const x = date.toLocaleTimeString();", "Intl"],
+    [webViewFile, "export const x = <p>Load todos</p>;", "noJsxLiterals"],
+    [webViewFile, 'export const x = <p>{"Load todos"}</p>;', "messages"],
+    [
+      webViewFile,
+      'export const x = <input placeholder="Title" />;',
+      "messages",
+    ],
+    [webViewFile, 'export const x = <input aria-label="Title" />;', "messages"],
+    [webViewFile, 'export const x = <Field label={"Title"} />;', "messages"],
     [testFile, 'it("creates a todo", () => {});', "ADR 0011"],
     [testFile, 'it("creates a todo", () => {}, 500);', "ADR 0011"],
     [testFile, 'it.each([1])("creates %s", () => {});', "ADR 0011"],
@@ -151,6 +160,10 @@ describe("Architecture rules: accepted code", () => {
 
   it.each([
     [domainFile, "export const copy = new Date(0);"],
+    [webViewFile, "export const x = <p>{messages.todos.load}</p>;"],
+    [webViewFile, "export const x = <Field label={messages.todos.load} />;"],
+    [webViewFile, 'export const x = <Button type="submit" variant="light" />;'],
+    [webViewFile, 'export const x = <img alt="" />;'],
     [
       "src/shared/formatters.ts",
       "export const x = new Intl.DateTimeFormat().format(0);",

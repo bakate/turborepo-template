@@ -3,7 +3,9 @@ import type {
   ListTodosResult,
   TodoGateway,
 } from "#src/features/todos/application/ports/todo-gateway";
+import { messageByTodoGatewayError } from "#src/features/todos/application/todo-gateway-messages";
 import type { Todo } from "#src/features/todos/domain/todo";
+import { messages } from "#src/shared/messages";
 
 type TodoListContext = {
   readonly todos: readonly Todo[];
@@ -33,7 +35,7 @@ export const todoListMachine = setup({
   actors: { loadTodos: loadTodosActor },
   actions: {
     assignUnexpectedError: assign({
-      errorMessage: () => "Unable to load todos.",
+      errorMessage: () => messages.todos.loadFailed,
     }),
   },
 }).createMachine({
@@ -72,7 +74,10 @@ export const todoListMachine = setup({
                 return {};
               }
 
-              return { errorMessage: event.output.error.message };
+              return {
+                errorMessage:
+                  messageByTodoGatewayError[event.output.error.code],
+              };
             }),
           },
         ],

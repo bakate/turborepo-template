@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsxAttribute(name=$name, initializer=$text) where {
+    $name <: r"(?:label|placeholder|title|alt|description|error|aria-label|aria-description)"
+  },
+  JsxExpressionChild() as $text
+} where {
+  $text <: r"=?\s*\{?\s*[\"'`][^\"'`$][^\"'`]*[\"'`]\s*\}?",
+  register_diagnostic(span=$text, message="A text the user reads lives in `apps/web/src/shared/messages.ts`: import `messages`.")
+}

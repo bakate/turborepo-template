@@ -94,6 +94,11 @@
     {
       "path": "./rules/no-to-locale-string.grit",
       "resolutionKind": "config"
+    },
+    {
+      "path": "./rules/no-hard-coded-text.grit",
+      "resolutionKind": "config",
+      "includes": ["**/*.tsx"]
     }
   ],
   "linter": {
@@ -111,7 +116,8 @@
       },
       "style": {
         "noNonNullAssertion": "error",
-        "noProcessEnv": "error"
+        "noProcessEnv": "error",
+        "noJsxLiterals": "error"
       },
       "suspicious": {
         "noExplicitAny": "error",

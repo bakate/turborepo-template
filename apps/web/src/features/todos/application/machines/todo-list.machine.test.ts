@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createActor, waitFor } from "xstate";
 
 import { type Todo, todoSchema } from "#src/features/todos/domain/todo";
+import { messages } from "#src/shared/messages";
 import { todoListMachine } from "./todo-list.machine";
 
 describe("todoListMachine", () => {
@@ -38,17 +39,13 @@ describe("todoListMachine", () => {
   });
 
   it("Given an unavailable gateway, when todos are loaded, then its error message is shown", async () => {
-    const errorMessage = faker.lorem.sentence();
     const actor = createActor(todoListMachine, {
       input: {
         todoGateway: {
           async listTodos() {
             return {
               success: false,
-              error: {
-                code: "TODO_GATEWAY_UNAVAILABLE",
-                message: errorMessage,
-              },
+              error: { code: "TODO_GATEWAY_UNAVAILABLE" },
             };
           },
           async createTodo({ title }) {
@@ -66,7 +63,7 @@ describe("todoListMachine", () => {
 
     const snapshot = await waitFor(actor, (state) => state.matches("failed"));
 
-    expect(snapshot.context.errorMessage).toBe(errorMessage);
+    expect(snapshot.context.errorMessage).toBe(messages.todos.apiUnavailable);
     actor.stop();
   });
 
@@ -81,10 +78,7 @@ describe("todoListMachine", () => {
               ? { success: true, todos: [todo] }
               : {
                   success: false,
-                  error: {
-                    code: "TODO_GATEWAY_UNAVAILABLE",
-                    message: faker.lorem.sentence(),
-                  },
+                  error: { code: "TODO_GATEWAY_UNAVAILABLE" },
                 };
           },
           async createTodo() {

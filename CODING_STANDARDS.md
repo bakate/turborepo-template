@@ -127,7 +127,8 @@ not what it observes.
 
 ## UI
 
-- Every user-facing text lives in the messages module.
+- Every user-facing text lives in `apps/web/src/shared/messages.ts`, grouped
+  by feature. An error carries a `code`; a lookup table gives its text.
 - Dates, prices and rates are displayed through the shared `Intl` formatters
   of `apps/web/src/shared/formatters.ts`, in the reader's locale. A new kind
   of value adds its formatter there.

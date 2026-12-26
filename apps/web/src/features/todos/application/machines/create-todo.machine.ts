@@ -4,7 +4,9 @@ import type {
   CreateTodoResult,
   TodoGateway,
 } from "#src/features/todos/application/ports/todo-gateway";
+import { messageByTodoGatewayError } from "#src/features/todos/application/todo-gateway-messages";
 import type { Todo } from "#src/features/todos/domain/todo";
+import { messages } from "#src/shared/messages";
 
 type CreateTodoContext = {
   readonly createdTodo: Todo | null;
@@ -49,7 +51,7 @@ export const createTodoMachine = setup({
       return { errorMessage: null, submittedTitle: event.title };
     }),
     assignUnexpectedError: assign({
-      errorMessage: () => "Unable to create todo.",
+      errorMessage: () => messages.todos.createFailed,
     }),
     resetFormState: assign({
       createdTodo: () => null,
@@ -103,7 +105,10 @@ export const createTodoMachine = setup({
                 return {};
               }
 
-              return { errorMessage: event.output.error.message };
+              return {
+                errorMessage:
+                  messageByTodoGatewayError[event.output.error.code],
+              };
             }),
           },
         ],
