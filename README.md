@@ -284,6 +284,7 @@ apps/web/src/
       application/    XState machines and ports, framework-agnostic
       infrastructure/ Browser adapters and HTTP gateways
       *.ts            React hooks that connect the UI to the machines
+  shared/             Intl formatters, used by every feature
   main.tsx            Application composition
 ```
 

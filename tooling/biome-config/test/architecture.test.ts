@@ -93,6 +93,10 @@ describe("Architecture rules: refused code", () => {
       "const ready = true;\nexport const x = <p>{(ready && <b />)}</p>;",
       "ternary",
     ],
+    [webViewFile, "export const x = date.toLocaleString();", "Intl"],
+    [webViewFile, 'export const x = date.toLocaleString("en");', "Intl"],
+    [webViewFile, "export const x = date?.toLocaleDateString();", "Intl"],
+    [webViewFile, "export const x = date.toLocaleTimeString();", "Intl"],
     [testFile, 'it("creates a todo", () => {});', "ADR 0011"],
     [testFile, 'it("creates a todo", () => {}, 500);', "ADR 0011"],
     [testFile, 'it.each([1])("creates %s", () => {});', "ADR 0011"],
@@ -147,6 +151,10 @@ describe("Architecture rules: accepted code", () => {
 
   it.each([
     [domainFile, "export const copy = new Date(0);"],
+    [
+      "src/shared/formatters.ts",
+      "export const x = new Intl.DateTimeFormat().format(0);",
+    ],
     [infrastructureFile, "throw new Error();"],
     [webViewFile, "export const x = <p>{ready ? <b /> : null}</p>;"],
     [webViewFile, "export const x = <p>{ready && open ? <b /> : null}</p>;"],

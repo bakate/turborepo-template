@@ -90,6 +90,10 @@
       "path": "./rules/no-jsx-logical-and.grit",
       "resolutionKind": "config",
       "includes": ["**/*.tsx"]
+    },
+    {
+      "path": "./rules/no-to-locale-string.grit",
+      "resolutionKind": "config"
     }
   ],
   "linter": {
