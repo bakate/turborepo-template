@@ -22,8 +22,10 @@ hexagonal split, and create only the layers they need (ADR 0002):
   use case and map its result to a response.
 
 A dependency points inward only: `presentation` → `application` →
-`domain`. Import modules explicitly, with no barrel `index.ts`. In the API,
-an import that climbs out of its directory goes through the `#src/*`
+`domain`. Web features (`apps/web/src/features/<feature>`) follow the
+same split, without `presentation` (ADR 0014).
+
+Import modules explicitly, with no barrel `index.ts`. An import that climbs out of its directory goes through the `#src/*`
 alias (`#src/shared/result`), and an import of the same directory or
 below stays relative (`./todo.table`, `./todo-problems`); never write
 `../` (ADR 0004). A workspace package exposes its public API through

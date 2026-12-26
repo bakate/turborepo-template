@@ -1,7 +1,9 @@
 import { assign, fromPromise, setup } from "xstate";
-
-import type { Todo } from "../../model/todo";
-import type { ListTodosResult, TodoGateway } from "../ports/todo-gateway";
+import type {
+  ListTodosResult,
+  TodoGateway,
+} from "#src/features/todos/application/ports/todo-gateway";
+import type { Todo } from "#src/features/todos/domain/todo";
 
 type TodoListContext = {
   readonly todos: readonly Todo[];
@@ -84,7 +86,10 @@ export const todoListMachine = setup({
       on: { "TODOS.LOAD": { target: "loading" } },
     },
     failed: {
-      on: { "TODOS.RETRY": { target: "loading" } },
+      on: {
+        "TODOS.LOAD": { target: "loading" },
+        "TODOS.RETRY": { target: "loading" },
+      },
     },
   },
 });

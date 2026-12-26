@@ -5,5 +5,6 @@ or {
   TsTypeAssertionExpression()
 } as $assertion where {
   $assertion <: not r"[\s\S]*\bas\s+const",
-  register_diagnostic(span=$assertion, message="Parse the value with a Zod schema, or narrow its type, instead of asserting it. Only `as const` is allowed (ADR 0005).")
+  not { $filename <: r".*\.machine\.ts", $assertion <: r"\{\}\s+as\s+[\s\S]+" },
+  register_diagnostic(span=$assertion, message="Parse the value with a Zod schema, or narrow its type, instead of asserting it. Only `as const` is allowed, and `{} as T` for the types of an XState machine (ADR 0005).")
 }

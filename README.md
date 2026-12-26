@@ -280,15 +280,17 @@ workflows are kept with the feature that owns them.
 apps/web/src/
   features/
     todos/
+      domain/         Client models and their Zod schemas
       application/    XState machines and ports, framework-agnostic
       infrastructure/ Browser adapters and HTTP gateways
-      model/          Client models and response validation
       *.ts            React hooks that connect the UI to the machines
   main.tsx            Application composition
 ```
 
 The Vite dev server proxies `/api` to `http://localhost:3000`: the web app
 calls the API with relative URLs.
+
+The layer, import and test rules of the API apply here too (ADR 0014).
 
 ## API contract generation
 
@@ -297,17 +299,17 @@ The API owns the HTTP contract. `pnpm generate:api` produces:
 - `apps/api/openapi/openapi.json`, directly from the Nest application
 - `apps/web/src/generated/api/types.gen.ts`, from that local OpenAPI document
 
-The feature's HTTP gateway uses the generated types directly. Responses still
-go through the feature's Zod parser, because TypeScript types do not validate
-untrusted JSON.
+The feature's HTTP gateway uses the generated types for its URLs and request
+bodies. Responses go through Zod schemas instead, because TypeScript types do
+not validate untrusted JSON.
 
 The generator is isolated in `tooling/openapi-codegen`, with its own
 TypeScript version: its dependency on the compiler API does not constrain the
 applications' version. Generated files are never edited by hand.
 
-## Frontend models
+## Frontend domain
 
-`apps/web/src/features/todos/model` holds the client representation of todos
+`apps/web/src/features/todos/domain` holds the client representation of todos
 and the Zod parsing used at the HTTP boundaries. It is deliberately separate
 from the backend domain entity.
 
@@ -319,7 +321,7 @@ Responsibilities:
 - Client model tests
 
 Do not import React, Nest, an HTTP client, a browser API or a database client
-into the model.
+into the domain.
 
 ## Frontend application layer
 
@@ -371,7 +373,7 @@ The API test pyramid:
 
 On the web side, `@faker-js/faker` generates test data; keep assertions
 deterministic by storing generated values in local constants. When a client
-model type is branded, build fixtures with its parser rather than with a
+model type is branded, build fixtures with its schema rather than with a
 cast.
 
 ## Code style

@@ -81,9 +81,8 @@ function App() {
           <Badge variant="light">React + Mantine</Badge>
           <Title order={1}>Frontend template</Title>
           <Text c="dimmed">
-            This app consumes Mantine components through the workspace UI
-            package and orchestrates data with framework-agnostic application
-            machines.
+            This app composes Mantine components and orchestrates data with
+            framework-agnostic application machines.
           </Text>
 
           <Card withBorder>

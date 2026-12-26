@@ -1,18 +1,21 @@
-import type {
-  TodosControllerCreateData,
-  TodosControllerCreateResponse,
-  TodosControllerListData,
-  TodosControllerListResponse,
-} from "../../../../generated/api/types.gen";
+import { z } from "zod";
+
 import type {
   CreateTodoCommand,
   CreateTodoResult,
   ListTodosResult,
   TodoGateway,
-} from "../../application/ports/todo-gateway";
-import { type ParseTodoResult, parseTodo } from "../../model/todo";
+} from "#src/features/todos/application/ports/todo-gateway";
+import { todoSchema } from "#src/features/todos/domain/todo";
+import type {
+  TodosControllerCreateData,
+  TodosControllerListData,
+} from "#src/generated/api/types.gen";
 
 const todosUrl = "/api/todos" satisfies TodosControllerListData["url"];
+
+const listTodosResponseSchema = z.object({ todos: z.array(todoSchema) });
+const createTodoResponseSchema = z.object({ todo: todoSchema });
 
 export class TodoHttpGateway implements TodoGateway {
   async listTodos(): Promise<ListTodosResult> {
@@ -23,24 +26,13 @@ export class TodoHttpGateway implements TodoGateway {
         return createListTodosUnavailableResult();
       }
 
-      const body =
-        (await response.json()) as Partial<TodosControllerListResponse>;
+      const body = listTodosResponseSchema.safeParse(await response.json());
 
-      if (!Array.isArray(body.todos)) {
+      if (!body.success) {
         return createListTodosInvalidResponseResult();
       }
 
-      const todos = body.todos.map((todo) => parseTodo({ input: todo }));
-      const invalidTodo = todos.find((todo) => !todo.success);
-
-      if (invalidTodo !== undefined) {
-        return createListTodosInvalidResponseResult();
-      }
-
-      return {
-        success: true,
-        todos: todos.filter(isParsedTodo).map((todo) => todo.todo),
-      };
+      return { success: true, todos: body.data.todos };
     } catch {
       return createListTodosUnavailableResult();
     }
@@ -63,28 +55,17 @@ export class TodoHttpGateway implements TodoGateway {
         return createTodoUnavailableResult();
       }
 
-      const body =
-        (await response.json()) as Partial<TodosControllerCreateResponse>;
-      const result = parseTodo({ input: body.todo });
+      const body = createTodoResponseSchema.safeParse(await response.json());
 
-      if (!result.success) {
+      if (!body.success) {
         return createTodoInvalidResponseResult();
       }
 
-      return {
-        success: true,
-        todo: result.todo,
-      };
+      return { success: true, todo: body.data.todo };
     } catch {
       return createTodoUnavailableResult();
     }
   }
-}
-
-function isParsedTodo(
-  result: ParseTodoResult,
-): result is Extract<ParseTodoResult, { readonly success: true }> {
-  return result.success;
 }
 
 function createListTodosUnavailableResult(): ListTodosResult {

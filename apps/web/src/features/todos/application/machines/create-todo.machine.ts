@@ -1,11 +1,10 @@
 import { assign, fromPromise, setup } from "xstate";
-
-import type { Todo } from "../../model/todo";
 import type {
   CreateTodoCommand,
   CreateTodoResult,
   TodoGateway,
-} from "../ports/todo-gateway";
+} from "#src/features/todos/application/ports/todo-gateway";
+import type { Todo } from "#src/features/todos/domain/todo";
 
 type CreateTodoContext = {
   readonly createdTodo: Todo | null;
