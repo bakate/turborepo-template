@@ -99,7 +99,7 @@ apps/
   web/        React + Vite frontend
 
 tooling/
-  biome-config/    Shared Biome configuration
+  biome-config/    Shared Biome configuration and architecture rules
   typescript/      Shared TypeScript configurations
   openapi-codegen/ Type generation from OpenAPI, isolated
 
@@ -303,9 +303,8 @@ The feature's HTTP gateway uses the generated types for its URLs and request
 bodies. Responses go through Zod schemas instead, because TypeScript types do
 not validate untrusted JSON.
 
-The generator is isolated in `tooling/openapi-codegen`, with its own
-TypeScript version: its dependency on the compiler API does not constrain the
-applications' version. Generated files are never edited by hand.
+The generator is isolated in `tooling/openapi-codegen`. Generated files are
+never edited by hand.
 
 ## Frontend domain
 
@@ -318,7 +317,6 @@ Responsibilities:
 - Branded identifiers
 - Validation of entities and value objects
 - Runtime validation of remote data
-- Client model tests
 
 Do not import React, Nest, an HTTP client, a browser API or a database client
 into the domain.
@@ -378,7 +376,9 @@ cast.
 
 ## Code style
 
-The rules are in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
+`pnpm check` enforces the rules a tool can check, architecture included
+(ADR 0012). [`CODING_STANDARDS.md`](CODING_STANDARDS.md) holds the rules that
+need judgement.
 
 ## Tooling
 
