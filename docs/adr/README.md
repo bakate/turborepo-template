@@ -17,3 +17,5 @@ its replacement. A new record takes the next number and a line below.
 | 0009 | [Every error is an RFC 9457 problem with a stable `type`](0009-problem-details.md)                              |
 | 0010 | [Concurrent updates are detected with an aggregate version](0010-optimistic-locking.md)                         |
 | 0011 | [Tests are behaviour scenarios through a system under test](0011-behaviour-scenarios.md)                        |
+| 0012 | [Rules a tool can check live in the tool, not in prose](0012-checkable-rules-live-in-tools.md)                  |
+| 0013 | [A module does not import another module](0013-modules-do-not-import-each-other.md)                             |

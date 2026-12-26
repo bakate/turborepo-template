@@ -20,6 +20,7 @@ const FEATURES_MODULES = [TodosModule];
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      // biome-ignore lint/style/noProcessEnv: decides whether to load .env, before AppConfig exists.
       ignoreEnvFile: process.env.NODE_ENV === "test",
       validate: validateAppConfig,
     }),

@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "check": "biome check .",
+    "check": "biome check --error-on-warnings .",
     "clean": "rm -rf dist coverage .turbo .cache",
     "db:generate": "NODE_OPTIONS=--conditions=development drizzle-kit generate",
     "db:migrate": "tsx --conditions=development src/shared/infrastructure/database/migrate.ts",
