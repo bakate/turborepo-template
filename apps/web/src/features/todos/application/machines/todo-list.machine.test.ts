@@ -1,12 +1,12 @@
 import { faker } from "@faker-js/faker";
-import { assert, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createActor, waitFor } from "xstate";
 
-import { parseTodo, type Todo } from "../../model/todo";
+import { type Todo, todoSchema } from "#src/features/todos/domain/todo";
 import { todoListMachine } from "./todo-list.machine";
 
 describe("todoListMachine", () => {
-  it("loads todos through the injected gateway", async () => {
+  it("Given a stored todo, when todos are loaded, then it is listed", async () => {
     const todoTitle = faker.lorem.words({ min: 2, max: 5 });
     const actor = createActor(todoListMachine, {
       input: {
@@ -37,7 +37,7 @@ describe("todoListMachine", () => {
     actor.stop();
   });
 
-  it("moves to failed when the gateway returns an application error", async () => {
+  it("Given an unavailable gateway, when todos are loaded, then its error message is shown", async () => {
     const errorMessage = faker.lorem.sentence();
     const actor = createActor(todoListMachine, {
       input: {
@@ -76,16 +76,11 @@ function createTodoFixture({
 }: {
   readonly title?: string;
 } = {}): Todo {
-  const result = parseTodo({
-    input: {
-      id: faker.string.uuid(),
-      title,
-      completed: false,
-      createdAt: faker.date.recent(),
-      updatedAt: null,
-    },
+  return todoSchema.parse({
+    id: faker.string.uuid(),
+    title,
+    completed: false,
+    createdAt: faker.date.recent(),
+    updatedAt: null,
   });
-
-  assert(result.success);
-  return result.todo;
 }

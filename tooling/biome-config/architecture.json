@@ -14,7 +14,7 @@
       "path": "./rules/domain-imports.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/domain/**",
+        "**/src/{modules,features}/*/domain/**",
         "**/src/shared/domain/**",
         "!**/*.test.ts",
         "!**/*.module.ts"
@@ -24,7 +24,7 @@
       "path": "./rules/application-imports.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/application/**",
+        "**/src/{modules,features}/*/application/**",
         "**/src/shared/application/**",
         "!**/*.test.ts",
         "!**/*.module.ts"
@@ -34,7 +34,7 @@
       "path": "./rules/infrastructure-imports.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/infrastructure/**",
+        "**/src/{modules,features}/*/infrastructure/**",
         "**/src/shared/infrastructure/**",
         "!**/*.test.ts",
         "!**/*.module.ts"
@@ -44,7 +44,7 @@
       "path": "./rules/presentation-imports.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/presentation/**",
+        "**/src/{modules,features}/*/presentation/**",
         "**/src/shared/presentation/**",
         "!**/*.test.ts",
         "!**/*.module.ts"
@@ -61,14 +61,14 @@
     {
       "path": "./rules/no-cross-module-import.grit",
       "resolutionKind": "config",
-      "includes": ["**/src/modules/**", "!**/*.module.ts"]
+      "includes": ["**/src/{modules,features}/**", "!**/*.module.ts"]
     },
     {
       "path": "./rules/no-throw.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/domain/**",
-        "**/src/modules/*/application/**",
+        "**/src/{modules,features}/*/domain/**",
+        "**/src/{modules,features}/*/application/**",
         "!**/*.test.ts"
       ]
     },
@@ -76,8 +76,8 @@
       "path": "./rules/no-ambient-time-or-id.grit",
       "resolutionKind": "config",
       "includes": [
-        "**/src/modules/*/domain/**",
-        "**/src/modules/*/application/**",
+        "**/src/{modules,features}/*/domain/**",
+        "**/src/{modules,features}/*/application/**",
         "!**/*.test.ts"
       ]
     },
@@ -108,7 +108,8 @@
         "noExplicitAny": "error",
         "noFocusedTests": "error",
         "noSkippedTests": "error",
-        "noTsIgnore": "error"
+        "noTsIgnore": "error",
+        "noLeakedRender": "error"
       }
     }
   },
