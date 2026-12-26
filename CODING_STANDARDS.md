@@ -181,12 +181,8 @@ comments).
 ## Commits and pull requests
 
 - Pull requests are squash-merged, so the pull request title becomes the
-  commit on `main`. It follows
-  [Conventional Commits](https://www.conventionalcommits.org/) like local
-  commits, which only the `commit-msg` hook checks. The subject starts in
-  lower case (`feat(api): add …`).
-- A pull request holds a single commit: amend it rather than stacking
-  fix-up commits.
+  commit on `main`. commitlint checks it in CI and checks local commits in
+  the `commit-msg` hook, with the scopes of `commitlint.config.js`.
 - Stacked pull requests are merged from the bottom; after each squash
   merge, the next one is rebased onto `main`
   (`git rebase --onto origin/main <old-base-commit>`).
