@@ -7,8 +7,7 @@ that Biome and `tsc` enforce are not repeated here: run `pnpm check` and
 
 ## Language
 
-- Code, identifiers, commits, ADRs and technical docs are in English.
-- The UI and the README are in French.
+- Everything is in English: code, comments, UI, commits and docs.
 - Domain concepts use the terms from `GLOSSARY.md`, with no synonyms.
 
 ## Architecture
