@@ -99,6 +99,11 @@
       "path": "./rules/no-hard-coded-text.grit",
       "resolutionKind": "config",
       "includes": ["**/*.tsx"]
+    },
+    {
+      "path": "./rules/messages-stay-in-ui.grit",
+      "resolutionKind": "config",
+      "includes": ["**/src/features/*/{domain,application,infrastructure}/**"]
     }
   ],
   "linter": {

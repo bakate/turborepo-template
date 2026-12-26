@@ -2,14 +2,15 @@ import { assign, fromPromise, setup } from "xstate";
 import type {
   ListTodosResult,
   TodoGateway,
+  TodoGatewayError,
 } from "#src/features/todos/application/ports/todo-gateway";
-import { messageByTodoGatewayError } from "#src/features/todos/application/todo-gateway-messages";
 import type { Todo } from "#src/features/todos/domain/todo";
-import { messages } from "#src/shared/messages";
+
+type TodoListErrorCode = TodoGatewayError["code"] | "TODOS_LOAD_FAILED";
 
 type TodoListContext = {
   readonly todos: readonly Todo[];
-  readonly errorMessage: string | null;
+  readonly errorCode: TodoListErrorCode | null;
   readonly todoGateway: TodoGateway;
 };
 
@@ -35,14 +36,14 @@ export const todoListMachine = setup({
   actors: { loadTodos: loadTodosActor },
   actions: {
     assignUnexpectedError: assign({
-      errorMessage: () => messages.todos.loadFailed,
+      errorCode: () => "TODOS_LOAD_FAILED" as const,
     }),
   },
 }).createMachine({
   id: "todoList",
   context: ({ input }) => ({
     todos: [],
-    errorMessage: null,
+    errorCode: null,
     todoGateway: input.todoGateway,
   }),
   initial: "idle",
@@ -64,7 +65,7 @@ export const todoListMachine = setup({
                 return {};
               }
 
-              return { todos: event.output.todos, errorMessage: null };
+              return { todos: event.output.todos, errorCode: null };
             }),
           },
           {
@@ -75,8 +76,7 @@ export const todoListMachine = setup({
               }
 
               return {
-                errorMessage:
-                  messageByTodoGatewayError[event.output.error.code],
+                errorCode: event.output.error.code,
               };
             }),
           },

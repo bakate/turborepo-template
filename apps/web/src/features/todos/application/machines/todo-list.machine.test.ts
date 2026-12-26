@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createActor, waitFor } from "xstate";
 
 import { type Todo, todoSchema } from "#src/features/todos/domain/todo";
-import { messages } from "#src/shared/messages";
 import { todoListMachine } from "./todo-list.machine";
 
 describe("todoListMachine", () => {
@@ -38,7 +37,7 @@ describe("todoListMachine", () => {
     actor.stop();
   });
 
-  it("Given an unavailable gateway, when todos are loaded, then its error message is shown", async () => {
+  it("Given an unavailable gateway, when todos are loaded, then the unavailable API is reported", async () => {
     const actor = createActor(todoListMachine, {
       input: {
         todoGateway: {
@@ -63,7 +62,7 @@ describe("todoListMachine", () => {
 
     const snapshot = await waitFor(actor, (state) => state.matches("failed"));
 
-    expect(snapshot.context.errorMessage).toBe(messages.todos.apiUnavailable);
+    expect(snapshot.context.errorCode).toBe("TODO_GATEWAY_UNAVAILABLE");
     actor.stop();
   });
 
@@ -98,7 +97,7 @@ describe("todoListMachine", () => {
       timeout: 500,
     });
     expect(snapshot.context.todos).toEqual([todo]);
-    expect(snapshot.context.errorMessage).toBeNull();
+    expect(snapshot.context.errorCode).toBeNull();
     actor.stop();
   });
 });

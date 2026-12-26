@@ -19,7 +19,7 @@ import { createRoot } from "react-dom/client";
 import { useCreateTodoMachine } from "./features/todos/use-create-todo-machine";
 import { useTodoListMachine } from "./features/todos/use-todo-list-machine";
 import { formatDateTime } from "./shared/formatters";
-import { messages } from "./shared/messages";
+import messages from "./shared/messages/en.json";
 
 const customColor: MantineColorsTuple = [
   "#f6eeff",
@@ -65,8 +65,8 @@ function App() {
   const todos = todoListSnapshot.context.todos;
   const isLoading = todoListSnapshot.hasTag("loading");
   const isSubmitting = createTodoSnapshot.hasTag("submitting");
-  const errorMessage = todoListSnapshot.context.errorMessage;
-  const createTodoErrorMessage = createTodoSnapshot.context.errorMessage;
+  const errorCode = todoListSnapshot.context.errorCode;
+  const createTodoErrorCode = createTodoSnapshot.context.errorCode;
 
   function submitTodo(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,9 +96,9 @@ function App() {
                 <Button loading={isSubmitting} type="submit">
                   {messages.todos.create}
                 </Button>
-                {createTodoErrorMessage !== null ? (
+                {createTodoErrorCode !== null ? (
                   <Text c="red" size="sm">
-                    {createTodoErrorMessage}
+                    {messages.todos.errors[createTodoErrorCode]}
                   </Text>
                 ) : null}
               </Stack>
@@ -114,9 +114,9 @@ function App() {
               >
                 {messages.todos.load}
               </Button>
-              {errorMessage !== null ? (
+              {errorCode !== null ? (
                 <Text c="red" size="sm">
-                  {errorMessage}
+                  {messages.todos.errors[errorCode]}
                 </Text>
               ) : null}
             </Stack>

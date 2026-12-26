@@ -3,14 +3,15 @@ import type {
   CreateTodoCommand,
   CreateTodoResult,
   TodoGateway,
+  TodoGatewayError,
 } from "#src/features/todos/application/ports/todo-gateway";
-import { messageByTodoGatewayError } from "#src/features/todos/application/todo-gateway-messages";
 import type { Todo } from "#src/features/todos/domain/todo";
-import { messages } from "#src/shared/messages";
+
+type CreateTodoErrorCode = TodoGatewayError["code"] | "TODO_CREATE_FAILED";
 
 type CreateTodoContext = {
   readonly createdTodo: Todo | null;
-  readonly errorMessage: string | null;
+  readonly errorCode: CreateTodoErrorCode | null;
   readonly submittedTitle: string;
   readonly todoGateway: TodoGateway;
 };
@@ -48,14 +49,14 @@ export const createTodoMachine = setup({
         return {};
       }
 
-      return { errorMessage: null, submittedTitle: event.title };
+      return { errorCode: null, submittedTitle: event.title };
     }),
     assignUnexpectedError: assign({
-      errorMessage: () => messages.todos.createFailed,
+      errorCode: () => "TODO_CREATE_FAILED" as const,
     }),
     resetFormState: assign({
       createdTodo: () => null,
-      errorMessage: () => null,
+      errorCode: () => null,
       submittedTitle: () => "",
     }),
   },
@@ -63,7 +64,7 @@ export const createTodoMachine = setup({
   id: "createTodo",
   context: ({ input }) => ({
     createdTodo: null,
-    errorMessage: null,
+    errorCode: null,
     submittedTitle: "",
     todoGateway: input.todoGateway,
   }),
@@ -95,7 +96,7 @@ export const createTodoMachine = setup({
                 return {};
               }
 
-              return { createdTodo: event.output.todo, errorMessage: null };
+              return { createdTodo: event.output.todo, errorCode: null };
             }),
           },
           {
@@ -106,8 +107,7 @@ export const createTodoMachine = setup({
               }
 
               return {
-                errorMessage:
-                  messageByTodoGatewayError[event.output.error.code],
+                errorCode: event.output.error.code,
               };
             }),
           },
