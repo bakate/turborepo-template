@@ -20,6 +20,8 @@ const webMachineFile =
 const webGatewayFile =
   "src/features/todos/infrastructure/http/todo-http-gateway.ts";
 
+const webViewFile = "src/features/todos/todo-list.tsx";
+
 const importing = (source: string) => `import { x } from "${source}";\nx();\n`;
 
 describe("Architecture rules: refused code", () => {
@@ -76,6 +78,21 @@ describe("Architecture rules: refused code", () => {
     [presentationFile, "export const x = <Todo>{};", "ADR 0005"],
     [webMachineFile, 'export const x = { a: "b" } as Todo;', "ADR 0005"],
     [webGatewayFile, "export const x = {} as Todo;", "ADR 0005"],
+    [
+      webViewFile,
+      "const ready = true;\nexport const x = <p>{ready && <b />}</p>;",
+      "ternary",
+    ],
+    [
+      webViewFile,
+      "const ready = true;\nexport const x = <>{ready && <b />}</>;",
+      "ternary",
+    ],
+    [
+      webViewFile,
+      "const ready = true;\nexport const x = <p>{(ready && <b />)}</p>;",
+      "ternary",
+    ],
     [testFile, 'it("creates a todo", () => {});', "ADR 0011"],
     [testFile, 'it("creates a todo", () => {}, 500);', "ADR 0011"],
     [testFile, 'it.each([1])("creates %s", () => {});', "ADR 0011"],
@@ -131,6 +148,9 @@ describe("Architecture rules: accepted code", () => {
   it.each([
     [domainFile, "export const copy = new Date(0);"],
     [infrastructureFile, "throw new Error();"],
+    [webViewFile, "export const x = <p>{ready ? <b /> : null}</p>;"],
+    [webViewFile, "export const x = <p>{ready && open ? <b /> : null}</p>;"],
+    [webViewFile, "export const x = <input disabled={ready && open} />;"],
     [webMachineFile, "export const x = {} as Todo;"],
     [presentationFile, 'export const x = { a: "b" } as const;'],
     [

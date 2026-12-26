@@ -69,6 +69,44 @@ describe("todoListMachine", () => {
     expect(snapshot.context.errorMessage).toBe(errorMessage);
     actor.stop();
   });
+
+  it("Given a failed load, when todos are loaded again, then they are listed without the error", async () => {
+    const todo = createTodoFixture();
+    let gatewayIsAvailable = false;
+    const actor = createActor(todoListMachine, {
+      input: {
+        todoGateway: {
+          async listTodos() {
+            return gatewayIsAvailable
+              ? { success: true, todos: [todo] }
+              : {
+                  success: false,
+                  error: {
+                    code: "TODO_GATEWAY_UNAVAILABLE",
+                    message: faker.lorem.sentence(),
+                  },
+                };
+          },
+          async createTodo() {
+            return { success: true, todo };
+          },
+        },
+      },
+    });
+    actor.start();
+    actor.send({ type: "TODOS.LOAD" });
+    await waitFor(actor, (state) => state.matches("failed"));
+    gatewayIsAvailable = true;
+
+    actor.send({ type: "TODOS.LOAD" });
+
+    const snapshot = await waitFor(actor, (state) => state.matches("ready"), {
+      timeout: 500,
+    });
+    expect(snapshot.context.todos).toEqual([todo]);
+    expect(snapshot.context.errorMessage).toBeNull();
+    actor.stop();
+  });
 });
 
 function createTodoFixture({

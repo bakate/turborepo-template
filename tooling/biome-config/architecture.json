@@ -85,6 +85,11 @@
       "path": "./rules/scenario-title.grit",
       "resolutionKind": "config",
       "includes": ["**/*.test.ts"]
+    },
+    {
+      "path": "./rules/no-jsx-logical-and.grit",
+      "resolutionKind": "config",
+      "includes": ["**/*.tsx"]
     }
   ],
   "linter": {
@@ -108,8 +113,7 @@
         "noExplicitAny": "error",
         "noFocusedTests": "error",
         "noSkippedTests": "error",
-        "noTsIgnore": "error",
-        "noLeakedRender": "error"
+        "noTsIgnore": "error"
       }
     }
   },

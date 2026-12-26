@@ -86,7 +86,10 @@ export const todoListMachine = setup({
       on: { "TODOS.LOAD": { target: "loading" } },
     },
     failed: {
-      on: { "TODOS.RETRY": { target: "loading" } },
+      on: {
+        "TODOS.LOAD": { target: "loading" },
+        "TODOS.RETRY": { target: "loading" },
+      },
     },
   },
 });
